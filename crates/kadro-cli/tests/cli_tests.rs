@@ -158,3 +158,52 @@ fn cli_init_render_lint_inspect_diff_workflow() {
 
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+#[test]
+fn cli_og_and_css_tokens_and_mermaid_import() {
+    let dir = std::env::temp_dir().join(format!("kadro_cli_v11_{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+
+    let og_svg = dir.join("og.svg");
+    let og_kdr = dir.join("og.kdr");
+    let css_tok = dir.join("tokens.css");
+
+    let st = kadro_bin()
+        .args([
+            "og",
+            "--title",
+            "Kadro CLI Test",
+            "--subtitle",
+            "Pure-Rust headless Figma",
+            "--stat",
+            "Latency=1.7ms",
+            "--qr",
+            "https://github.com/Sinfinal/kadro",
+            "--svg",
+            og_svg.to_str().unwrap(),
+            "--emit-kdr",
+            og_kdr.to_str().unwrap(),
+        ])
+        .status()
+        .unwrap();
+    assert!(st.success());
+    let svg_txt = std::fs::read_to_string(&og_svg).unwrap();
+    assert!(svg_txt.contains("Kadro CLI Test") && svg_txt.contains("1.7ms"));
+    assert!(og_kdr.exists());
+
+    let st2 = kadro_bin()
+        .args([
+            "render",
+            og_kdr.to_str().unwrap(),
+            "--css-tokens",
+            css_tok.to_str().unwrap(),
+        ])
+        .status()
+        .unwrap();
+    assert!(st2.success());
+    let css = std::fs::read_to_string(&css_tok).unwrap();
+    assert!(css.contains("--kadro-accent:") && css.contains("@theme"));
+
+    let _ = std::fs::remove_dir_all(&dir);
+}

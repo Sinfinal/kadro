@@ -5,6 +5,7 @@ use base64::Engine;
 use kadro_core::*;
 use kadro_layout::{
     LayoutArtboard, LayoutNode, Rect, RoutedConnector, css_font_family, measure_line_width,
+    wrap_text,
 };
 use kadro_lint::{LintIssue, Severity};
 use std::f32::consts::PI;
@@ -329,6 +330,41 @@ impl<'a> SvgEmitter<'a> {
             }
             NodeKind::Shape(shape) => self.emit_shape(ln, shape, node_sketch),
             NodeKind::Image { src, fit } => self.emit_image(ln, src, *fit),
+            NodeKind::Qr {
+                data,
+                size,
+                fg,
+                bg,
+                label,
+            } => self.emit_qr(ln, data, *size, *fg, *bg, label.as_deref()),
+            NodeKind::Callout {
+                variant,
+                title,
+                icon,
+                color,
+            } => self.emit_callout(ln, *variant, title.as_deref(), icon.as_deref(), *color),
+            NodeKind::Timeline { items, horizontal } => self.emit_timeline(r, items, *horizontal),
+            NodeKind::Tree {
+                title,
+                items,
+                font_size,
+            } => self.emit_tree(r, title.as_deref(), items, *font_size),
+            NodeKind::Stat {
+                label,
+                value,
+                delta,
+                trend,
+                color,
+                icon,
+            } => self.emit_stat(
+                ln,
+                label,
+                value,
+                delta.as_deref(),
+                trend,
+                *color,
+                icon.as_deref(),
+            ),
         }
 
         for child in &ln.children {
@@ -1196,6 +1232,753 @@ impl<'a> SvgEmitter<'a> {
             r#"<image x="{:.1}" y="{:.1}" width="{:.1}" height="{:.1}" href="{href}" preserveAspectRatio="{par}"{clip_attr}/>"#,
             r.x, r.y, r.w, r.h
         ));
+    }
+
+    fn emit_qr(
+        &mut self,
+        ln: &LayoutNode,
+        data: &str,
+        size: f32,
+        fg: Option<Color>,
+        bg: Option<Color>,
+        label: Option<&str>,
+    ) {
+        let r = ln.rect;
+        let st = &ln.node.style;
+        let rad = if st.radius > 0.0 { st.radius } else { 10.0 };
+        let bg_col = bg.unwrap_or(Color::WHITE);
+        let fg_col = fg.unwrap_or(Color::rgb(15, 23, 42));
+        let border_col = st.stroke.unwrap_or(self.theme.border_strong);
+
+        let lbl_h = if label.is_some() { 22.0 } else { 0.0 };
+        let qr_box_h = (r.h - lbl_h).max(32.0);
+        if let Some(sh) = st.shadow {
+            self.emit_soft_shadow(Rect::new(r.x, r.y, r.w, qr_box_h), rad, sh);
+        }
+        self.body.push_str(&format!(
+            r#"<rect x="{:.1}" y="{:.1}" width="{:.1}" height="{:.1}" rx="{rad:.1}" {} {} stroke-width="1"/>"#,
+            r.x,
+            r.y,
+            r.w,
+            qr_box_h,
+            color_attrs("fill", bg_col),
+            color_attrs("stroke", border_col)
+        ));
+
+        let payload = if data.is_empty() {
+            "https://github.com/Sinfinal/kadro"
+        } else {
+            data
+        };
+        if let Ok(code) = qrcode::QrCode::new(payload.as_bytes()) {
+            let n = code.width();
+            let quiet = 2usize;
+            let total_mods = (n + quiet * 2) as f32;
+            let inner_side = size.min(r.w - 8.0).min(qr_box_h - 8.0).max(24.0);
+            let cell = inner_side / total_mods;
+            let ox = r.x + (r.w - inner_side) * 0.5;
+            let oy = r.y + (qr_box_h - inner_side) * 0.5;
+            let cr = (cell * 0.22).min(1.4);
+            let fg_attr = color_attrs("fill", fg_col);
+
+            // Emit compact `<g>` of dark QR modules
+            self.body.push_str(&format!(r#"<g {fg_attr}>"#));
+            for y in 0..n {
+                for x in 0..n {
+                    if code[(x, y)] == qrcode::Color::Dark {
+                        let px = ox + (x + quiet) as f32 * cell;
+                        let py = oy + (y + quiet) as f32 * cell;
+                        self.body.push_str(&format!(
+                            r#"<rect x="{px:.2}" y="{py:.2}" width="{:.2}" height="{:.2}" rx="{cr:.2}"/>"#,
+                            cell + 0.08,
+                            cell + 0.08
+                        ));
+                    }
+                }
+            }
+            self.body.push_str("</g>");
+        }
+
+        if let Some(lbl) = label {
+            self.body.push_str(&format!(
+                r#"<text x="{:.1}" y="{:.1}" text-anchor="middle" font-family="{}" font-size="11" font-weight="600" {}>{}</text>"#,
+                r.cx(),
+                r.y + qr_box_h + 15.0,
+                css_font_family(FontFamily::Mono),
+                color_attrs("fill", self.theme.text_muted),
+                escape_xml(lbl)
+            ));
+        }
+    }
+
+    fn emit_callout(
+        &mut self,
+        ln: &LayoutNode,
+        kind: CalloutKind,
+        title: Option<&str>,
+        icon: Option<&str>,
+        color: Option<Color>,
+    ) {
+        let r = ln.rect;
+        let st = &ln.node.style;
+        let accent = color.unwrap_or(match kind {
+            CalloutKind::Info => self.theme.info,
+            CalloutKind::Tip => self.theme.success,
+            CalloutKind::Warning => self.theme.warning,
+            CalloutKind::Danger => self.theme.danger,
+            CalloutKind::Note => self.theme.accent,
+        });
+        let icon_name = icon.unwrap_or(match kind {
+            CalloutKind::Info => "info",
+            CalloutKind::Tip => "sparkles",
+            CalloutKind::Warning => "alert-triangle",
+            CalloutKind::Danger => "shield-alert",
+            CalloutKind::Note => "file-text",
+        });
+        let rad = if st.radius > 0.0 { st.radius } else { 10.0 };
+        let tint_alpha = if self.theme.dark { 0.12 } else { 0.08 };
+        let fill = if st.fill.is_none() {
+            Paint::solid(accent.with_alpha(tint_alpha))
+        } else {
+            st.fill.clone()
+        };
+        let fill_attr = self.paint_fill_attrs(&fill);
+        let border = st.stroke.unwrap_or_else(|| accent.with_alpha(0.36));
+
+        if let Some(sh) = st.shadow {
+            self.emit_soft_shadow(r, rad, sh);
+        }
+
+        self.body.push_str(&format!(
+            r#"<rect x="{:.1}" y="{:.1}" width="{:.1}" height="{:.1}" rx="{rad:.1}" {fill_attr} {} stroke-width="1.1"/>"#,
+            r.x,
+            r.y,
+            r.w,
+            r.h,
+            color_attrs("stroke", border)
+        ));
+
+        let cid = self.next_def_id("coclip");
+        self.defs.push_str(&format!(
+            r#"<clipPath id="{cid}"><rect x="{:.1}" y="{:.1}" width="{:.1}" height="{:.1}" rx="{rad:.1}"/></clipPath>"#,
+            r.x, r.y, r.w, r.h
+        ));
+        self.body.push_str(&format!(
+            r#"<rect x="{:.1}" y="{:.1}" width="4" height="{:.1}" {} clip-path="url(#{cid})"/>"#,
+            r.x,
+            r.y,
+            r.h,
+            color_attrs("fill", accent)
+        ));
+
+        if let Some(t) = title {
+            let title_col = accent.ensure_contrast(ln.effective_bg, 4.5);
+            let ic_rect = Rect::new(r.x + 18.0, r.y + 13.0, 16.0, 16.0);
+            self.emit_icon(ic_rect, icon_name, title_col, 16.0, 2.0);
+            self.body.push_str(&format!(
+                r#"<text x="{:.1}" y="{:.1}" font-family="{}" font-size="13.5" font-weight="700" {}>{}</text>"#,
+                r.x + 41.0,
+                r.y + 25.5,
+                css_font_family(FontFamily::Sans),
+                color_attrs("fill", title_col),
+                escape_xml(t)
+            ));
+        }
+    }
+
+    fn emit_timeline(&mut self, r: Rect, items: &[TimelineItem], horizontal: bool) {
+        if items.is_empty() {
+            return;
+        }
+        let n = items.len();
+        if horizontal {
+            let col_w = r.w / n as f32;
+            let rail_y = r.y + 20.0;
+            // Rail segments between consecutive milestone dots
+            for i in 0..n.saturating_sub(1) {
+                let x1 = r.x + (i as f32 + 0.5) * col_w;
+                let x2 = r.x + (i as f32 + 1.5) * col_w;
+                let done = items[i].status == TimelineStatus::Done;
+                let seg_col = if done {
+                    items[i].color.unwrap_or(self.theme.success)
+                } else {
+                    self.theme.border_strong
+                };
+                let dash = if items[i + 1].status == TimelineStatus::Planned {
+                    r#" stroke-dasharray="5,5""#
+                } else {
+                    ""
+                };
+                self.body.push_str(&format!(
+                    r#"<line x1="{x1:.1}" y1="{rail_y:.1}" x2="{x2:.1}" y2="{rail_y:.1}" {} stroke-width="2.5"{dash}/>"#,
+                    color_attrs("stroke", seg_col)
+                ));
+            }
+
+            let card_y = rail_y + 24.0;
+            let card_h = (r.bottom() - card_y).max(74.0);
+            for (i, item) in items.iter().enumerate() {
+                let cx = r.x + (i as f32 + 0.5) * col_w;
+                let status_col = item.color.unwrap_or(match item.status {
+                    TimelineStatus::Done => self.theme.success,
+                    TimelineStatus::Active => self.theme.accent,
+                    TimelineStatus::Planned => self.theme.text_muted,
+                });
+
+                // Milestone dot
+                match item.status {
+                    TimelineStatus::Done => {
+                        self.body.push_str(&format!(
+                            r#"<circle cx="{cx:.1}" cy="{rail_y:.1}" r="11" {} {} stroke-width="2"/>"#,
+                            color_attrs("fill", status_col),
+                            color_attrs("stroke", self.theme.canvas_bg)
+                        ));
+                        self.body.push_str(&format!(
+                            r#"<path d="M {:.1} {:.1} l 3.2 3.2 l 5.8 -6.2" fill="none" {} stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>"#,
+                            cx - 4.5,
+                            rail_y + 0.2,
+                            color_attrs("stroke", status_col.contrast_text())
+                        ));
+                    }
+                    TimelineStatus::Active => {
+                        self.body.push_str(&format!(
+                            r#"<circle cx="{cx:.1}" cy="{rail_y:.1}" r="15" {}/>"#,
+                            color_attrs("fill", status_col.with_alpha(0.22))
+                        ));
+                        self.body.push_str(&format!(
+                            r#"<circle cx="{cx:.1}" cy="{rail_y:.1}" r="9" {} {} stroke-width="2.5"/>"#,
+                            color_attrs("fill", status_col),
+                            color_attrs("stroke", self.theme.canvas_bg)
+                        ));
+                    }
+                    TimelineStatus::Planned => {
+                        self.body.push_str(&format!(
+                            r#"<circle cx="{cx:.1}" cy="{rail_y:.1}" r="8.5" {} {} stroke-width="2.5"/>"#,
+                            color_attrs("fill", self.theme.surface),
+                            color_attrs("stroke", self.theme.border_strong)
+                        ));
+                    }
+                }
+
+                // Milestone card below the rail
+                let pad_x = 6.0;
+                let bx = r.x + i as f32 * col_w + pad_x;
+                let bw = (col_w - pad_x * 2.0).max(80.0);
+                let border_c = if item.status == TimelineStatus::Active {
+                    status_col.with_alpha(0.75)
+                } else {
+                    self.theme.border
+                };
+                self.body.push_str(&format!(
+                    r#"<rect x="{bx:.1}" y="{card_y:.1}" width="{bw:.1}" height="{card_h:.1}" rx="10" {} {} stroke-width="1.2"/>"#,
+                    color_attrs("fill", self.theme.surface),
+                    color_attrs("stroke", border_c)
+                ));
+
+                // Top date badge pill + status tag
+                let mut cur_y = card_y + 14.0;
+                if !item.date.is_empty() {
+                    let date_col = status_col.ensure_contrast(self.theme.surface, 4.5);
+                    let dw =
+                        measure_line_width(&item.date, 11.0, FontFamily::Mono, 700, 0.0) + 14.0;
+                    self.body.push_str(&format!(
+                        r#"<rect x="{:.1}" y="{:.1}" width="{dw:.1}" height="20" rx="10" {}/>"#,
+                        bx + 12.0,
+                        cur_y - 2.0,
+                        color_attrs("fill", status_col.with_alpha(0.16))
+                    ));
+                    self.body.push_str(&format!(
+                        r#"<text x="{:.1}" y="{:.1}" font-family="{}" font-size="11" font-weight="700" {}>{}</text>"#,
+                        bx + 19.0,
+                        cur_y + 11.5,
+                        css_font_family(FontFamily::Mono),
+                        color_attrs("fill", date_col),
+                        escape_xml(&item.date)
+                    ));
+                    cur_y += 28.0;
+                }
+
+                let inner_w = (bw - 24.0).max(40.0);
+                let title_wrap = wrap_text(
+                    &item.title,
+                    14.0,
+                    FontFamily::Sans,
+                    700,
+                    1.25,
+                    0.0,
+                    Some(inner_w),
+                    Some(2),
+                );
+                for (li, line) in title_wrap.lines.iter().enumerate() {
+                    self.body.push_str(&format!(
+                        r#"<text x="{:.1}" y="{:.1}" font-family="{}" font-size="14" font-weight="700" {}>{}</text>"#,
+                        bx + 12.0,
+                        cur_y + 12.0 + li as f32 * 17.5,
+                        css_font_family(FontFamily::Sans),
+                        color_attrs("fill", self.theme.text_primary),
+                        escape_xml(line)
+                    ));
+                }
+                cur_y += title_wrap.lines.len().max(1) as f32 * 17.5 + 6.0;
+
+                if let Some(ref desc) = item.desc {
+                    let desc_wrap = wrap_text(
+                        desc,
+                        12.0,
+                        FontFamily::Sans,
+                        400,
+                        1.4,
+                        0.0,
+                        Some(inner_w),
+                        Some(3),
+                    );
+                    for (li, line) in desc_wrap.lines.iter().enumerate() {
+                        let ly = cur_y + 11.0 + li as f32 * 16.5;
+                        if ly < card_y + card_h - 6.0 {
+                            self.body.push_str(&format!(
+                                r#"<text x="{:.1}" y="{ly:.1}" font-family="{}" font-size="12" {}>{}</text>"#,
+                                bx + 12.0,
+                                css_font_family(FontFamily::Sans),
+                                color_attrs("fill", self.theme.text_secondary),
+                                escape_xml(line)
+                            ));
+                        }
+                    }
+                }
+            }
+        } else {
+            let row_h = (r.h / n as f32).max(60.0);
+            let rail_x = r.x + 18.0;
+            if n > 1 {
+                self.body.push_str(&format!(
+                    r#"<line x1="{rail_x:.1}" y1="{:.1}" x2="{rail_x:.1}" y2="{:.1}" {} stroke-width="2"/>"#,
+                    r.y + 22.0,
+                    r.y + (n - 1) as f32 * row_h + 22.0,
+                    color_attrs("stroke", self.theme.border_strong)
+                ));
+            }
+            for (i, item) in items.iter().enumerate() {
+                let cy = r.y + i as f32 * row_h + 22.0;
+                let status_col = item.color.unwrap_or(match item.status {
+                    TimelineStatus::Done => self.theme.success,
+                    TimelineStatus::Active => self.theme.accent,
+                    TimelineStatus::Planned => self.theme.text_muted,
+                });
+                if item.status == TimelineStatus::Active {
+                    self.body.push_str(&format!(
+                        r#"<circle cx="{rail_x:.1}" cy="{cy:.1}" r="12" {}/>"#,
+                        color_attrs("fill", status_col.with_alpha(0.22))
+                    ));
+                }
+                self.body.push_str(&format!(
+                    r#"<circle cx="{rail_x:.1}" cy="{cy:.1}" r="7.5" {} {} stroke-width="2"/>"#,
+                    color_attrs(
+                        "fill",
+                        if item.status == TimelineStatus::Planned {
+                            self.theme.surface
+                        } else {
+                            status_col
+                        }
+                    ),
+                    color_attrs(
+                        "stroke",
+                        if item.status == TimelineStatus::Planned {
+                            self.theme.border_strong
+                        } else {
+                            self.theme.canvas_bg
+                        }
+                    )
+                ));
+
+                let bx = rail_x + 22.0;
+                let bw = (r.right() - bx).max(120.0);
+                let bh = (row_h - 10.0).max(48.0);
+                self.body.push_str(&format!(
+                    r#"<rect x="{bx:.1}" y="{:.1}" width="{bw:.1}" height="{bh:.1}" rx="10" {} {} stroke-width="1"/>"#,
+                    cy - 18.0,
+                    color_attrs("fill", self.theme.surface),
+                    color_attrs(
+                        "stroke",
+                        if item.status == TimelineStatus::Active {
+                            status_col.with_alpha(0.65)
+                        } else {
+                            self.theme.border
+                        }
+                    )
+                ));
+
+                let mut tx = bx + 14.0;
+                if !item.date.is_empty() {
+                    let date_col = status_col.ensure_contrast(self.theme.surface, 4.5);
+                    let dw =
+                        measure_line_width(&item.date, 11.0, FontFamily::Mono, 700, 0.0) + 12.0;
+                    self.body.push_str(&format!(
+                        r#"<rect x="{tx:.1}" y="{:.1}" width="{dw:.1}" height="19" rx="9.5" {}/>"#,
+                        cy - 9.0,
+                        color_attrs("fill", status_col.with_alpha(0.16))
+                    ));
+                    self.body.push_str(&format!(
+                        r#"<text x="{:.1}" y="{:.1}" font-family="{}" font-size="11" font-weight="700" {}>{}</text>"#,
+                        tx + 6.0,
+                        cy + 4.0,
+                        css_font_family(FontFamily::Mono),
+                        color_attrs("fill", date_col),
+                        escape_xml(&item.date)
+                    ));
+                    tx += dw + 10.0;
+                }
+                self.body.push_str(&format!(
+                    r#"<text x="{tx:.1}" y="{:.1}" font-family="{}" font-size="14" font-weight="700" {}>{}</text>"#,
+                    cy + 4.5,
+                    css_font_family(FontFamily::Sans),
+                    color_attrs("fill", self.theme.text_primary),
+                    escape_xml(&item.title)
+                ));
+                if let Some(ref desc) = item.desc {
+                    self.body.push_str(&format!(
+                        r#"<text x="{:.1}" y="{:.1}" font-family="{}" font-size="12" {}>{}</text>"#,
+                        bx + 14.0,
+                        cy + 24.0,
+                        css_font_family(FontFamily::Sans),
+                        color_attrs("fill", self.theme.text_secondary),
+                        escape_xml(desc)
+                    ));
+                }
+            }
+        }
+    }
+
+    fn emit_tree(&mut self, r: Rect, title: Option<&str>, items: &[String], font_size: f32) {
+        self.body.push_str(&format!(
+            r#"<rect x="{:.1}" y="{:.1}" width="{:.1}" height="{:.1}" rx="10" {} {} stroke-width="1"/>"#,
+            r.x,
+            r.y,
+            r.w,
+            r.h,
+            color_attrs("fill", self.theme.code_bg),
+            color_attrs("stroke", self.theme.border)
+        ));
+
+        let mut top_y = r.y + 14.0;
+        if let Some(t) = title {
+            let ic_rect = Rect::new(r.x + 14.0, r.y + 9.0, 15.0, 15.0);
+            self.emit_icon(ic_rect, "folder", self.theme.warning, 15.0, 1.9);
+            self.body.push_str(&format!(
+                r#"<text x="{:.1}" y="{:.1}" font-family="{}" font-size="12" font-weight="700" {}>{}</text>"#,
+                r.x + 35.0,
+                r.y + 21.0,
+                css_font_family(FontFamily::Mono),
+                color_attrs("fill", self.theme.text_primary),
+                escape_xml(t)
+            ));
+            self.body.push_str(&format!(
+                r#"<text x="{:.1}" y="{:.1}" text-anchor="end" font-family="{}" font-size="11" {}>{} entries</text>"#,
+                r.right() - 14.0,
+                r.y + 21.0,
+                css_font_family(FontFamily::Mono),
+                color_attrs("fill", self.theme.text_muted),
+                items.len()
+            ));
+            self.body.push_str(&format!(
+                r#"<line x1="{:.1}" y1="{:.1}" x2="{:.1}" y2="{:.1}" {} stroke-width="1"/>"#,
+                r.x,
+                r.y + 32.0,
+                r.right(),
+                r.y + 32.0,
+                color_attrs("stroke", self.theme.border)
+            ));
+            top_y = r.y + 44.0;
+        }
+
+        let lh = (font_size * 1.72).ceil();
+        let parsed: Vec<(usize, String, Option<String>, bool)> = items
+            .iter()
+            .map(|raw| {
+                let spaces = raw.chars().take_while(|c| *c == ' ' || *c == '\t').count();
+                let depth = spaces / 2;
+                let trimmed = raw.trim();
+                let (name, comment) = if let Some(idx) = trimmed.find(" #") {
+                    (
+                        trimmed[..idx].trim_end().to_string(),
+                        Some(trimmed[idx + 2..].trim().to_string()),
+                    )
+                } else {
+                    (trimmed.to_string(), None)
+                };
+                let is_dir = name.ends_with('/');
+                (depth, name, comment, is_dir)
+            })
+            .collect();
+
+        // Find max name right-edge so inline comments line up cleanly in a neat column
+        let max_name_end = parsed
+            .iter()
+            .map(|(d, name, _, _)| {
+                let indent = *d as f32 * 20.0;
+                indent + 24.0 + measure_line_width(name, font_size, FontFamily::Mono, 600, 0.0)
+            })
+            .fold(0.0f32, f32::max);
+        let comment_x = (r.x + 22.0 + max_name_end + 18.0).min(r.right() - 140.0);
+
+        let cid = self.next_def_id("treeclip");
+        self.defs.push_str(&format!(
+            r#"<clipPath id="{cid}"><rect x="{:.1}" y="{:.1}" width="{:.1}" height="{:.1}" rx="10"/></clipPath>"#,
+            r.x, r.y, r.w, r.h
+        ));
+        self.body
+            .push_str(&format!(r#"<g clip-path="url(#{cid})">"#));
+
+        for (i, (depth, name, comment, is_dir)) in parsed.iter().enumerate() {
+            let row_y = top_y + i as f32 * lh;
+            let mid_y = row_y + lh * 0.45;
+            let base_x = r.x + 16.0 + *depth as f32 * 20.0;
+
+            // Subtle vertical ancestor guide lines + elbow connector
+            for d in 0..*depth {
+                let gx = r.x + 16.0 + d as f32 * 20.0 + 7.0;
+                let has_later_at_depth = parsed[i + 1..].iter().any(|(nd, _, _, _)| *nd == d + 1);
+                if d + 1 == *depth {
+                    let v_end = if has_later_at_depth {
+                        row_y + lh
+                    } else {
+                        mid_y
+                    };
+                    self.body.push_str(&format!(
+                        r#"<path d="M {gx:.1} {:.1} L {gx:.1} {v_end:.1} M {gx:.1} {mid_y:.1} L {:.1} {mid_y:.1}" fill="none" {} stroke-width="1"/>"#,
+                        row_y - lh * 0.25,
+                        gx + 10.0,
+                        color_attrs("stroke", self.theme.border_strong)
+                    ));
+                } else if has_later_at_depth {
+                    self.body.push_str(&format!(
+                        r#"<line x1="{gx:.1}" y1="{:.1}" x2="{gx:.1}" y2="{:.1}" {} stroke-width="1"/>"#,
+                        row_y - lh * 0.25,
+                        row_y + lh,
+                        color_attrs("stroke", self.theme.border)
+                    ));
+                }
+            }
+
+            let icon_col = if *is_dir {
+                self.theme.warning
+            } else if name.ends_with(".rs") {
+                Color::rgb(251, 146, 60)
+            } else if name.ends_with(".kdr") {
+                self.theme.accent
+            } else if name.ends_with(".ts") || name.ends_with(".tsx") {
+                Color::rgb(56, 189, 248)
+            } else if name.ends_with(".md") {
+                self.theme.success
+            } else if name.ends_with(".toml") || name.ends_with(".json") || name.ends_with(".yaml")
+            {
+                Color::rgb(250, 204, 21)
+            } else {
+                self.theme.text_muted
+            };
+            let ic_rect = Rect::new(base_x, mid_y - 6.5, 13.0, 13.0);
+            self.emit_icon(
+                ic_rect,
+                if *is_dir { "folder" } else { "file-code" },
+                icon_col,
+                13.0,
+                1.8,
+            );
+
+            let name_col = if *is_dir {
+                self.theme.text_primary
+            } else {
+                self.theme.text_secondary
+            };
+            self.body.push_str(&format!(
+                r#"<text x="{:.1}" y="{:.1}" font-family="{}" font-size="{font_size:.1}" font-weight="{}" {}>{}</text>"#,
+                base_x + 19.0,
+                mid_y + font_size * 0.34,
+                css_font_family(FontFamily::Mono),
+                if *is_dir { 700 } else { 500 },
+                color_attrs("fill", name_col),
+                escape_xml(name)
+            ));
+
+            if let Some(cmt) = comment {
+                let cx = comment_x.max(
+                    base_x + 26.0 + measure_line_width(name, font_size, FontFamily::Mono, 600, 0.0),
+                );
+                if cx < r.right() - 20.0 {
+                    self.body.push_str(&format!(
+                        r#"<text x="{cx:.1}" y="{:.1}" font-family="{}" font-size="{:.1}" {}># {}</text>"#,
+                        mid_y + font_size * 0.34,
+                        css_font_family(FontFamily::Mono),
+                        (font_size - 1.2).max(10.5),
+                        color_attrs("fill", self.theme.text_muted),
+                        escape_xml(cmt)
+                    ));
+                }
+            }
+        }
+        self.body.push_str("</g>");
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn emit_stat(
+        &mut self,
+        ln: &LayoutNode,
+        label: &str,
+        value: &str,
+        delta: Option<&str>,
+        trend: &[f64],
+        color: Option<Color>,
+        icon: Option<&str>,
+    ) {
+        let r = ln.rect;
+        let st = &ln.node.style;
+        let accent = color.unwrap_or(self.theme.accent);
+        let rad = if st.radius > 0.0 {
+            st.radius
+        } else {
+            self.theme.default_radius
+        };
+        let fill = if st.fill.is_none() {
+            Paint::solid(self.theme.surface)
+        } else {
+            st.fill.clone()
+        };
+        let border = st.stroke.unwrap_or(self.theme.border);
+        let fill_attr = self.paint_fill_attrs(&fill);
+
+        if let Some(sh) = st.shadow {
+            self.emit_soft_shadow(r, rad, sh);
+        }
+        self.body.push_str(&format!(
+            r#"<rect x="{:.1}" y="{:.1}" width="{:.1}" height="{:.1}" rx="{rad:.1}" {fill_attr} {} stroke-width="1.1"/>"#,
+            r.x,
+            r.y,
+            r.w,
+            r.h,
+            color_attrs("stroke", border)
+        ));
+        if let Some(bar_col) = st.accent_bar {
+            let cid = self.next_def_id("stclip");
+            self.defs.push_str(&format!(
+                r#"<clipPath id="{cid}"><rect x="{:.1}" y="{:.1}" width="{:.1}" height="{:.1}" rx="{rad:.1}"/></clipPath>"#,
+                r.x, r.y, r.w, r.h
+            ));
+            self.body.push_str(&format!(
+                r#"<rect x="{:.1}" y="{:.1}" width="4" height="{:.1}" {} clip-path="url(#{cid})"/>"#,
+                r.x,
+                r.y,
+                r.h,
+                color_attrs("fill", bar_col)
+            ));
+        }
+
+        // Top row: optional icon + uppercase muted label + right-aligned delta pill
+        let mut lbl_x = r.x + 16.0;
+        if let Some(ic) = icon {
+            let ic_rect = Rect::new(lbl_x, r.y + 14.0, 15.0, 15.0);
+            self.emit_icon(ic_rect, ic, accent, 15.0, 2.0);
+            lbl_x += 21.0;
+        }
+        self.body.push_str(&format!(
+            r#"<text x="{lbl_x:.1}" y="{:.1}" font-family="{}" font-size="11.5" font-weight="600" letter-spacing="0.04em" {}>{}</text>"#,
+            r.y + 26.0,
+            css_font_family(FontFamily::Sans),
+            color_attrs("fill", self.theme.text_muted),
+            escape_xml(&label.to_uppercase())
+        ));
+
+        if let Some(d) = delta {
+            let d_col = if color.is_some() {
+                accent
+            } else if d.starts_with('-') {
+                self.theme.danger
+            } else {
+                self.theme.success
+            };
+            let d_fg = d_col.ensure_contrast(self.theme.surface, 4.5);
+            let dw = measure_line_width(d, 11.0, FontFamily::Mono, 700, 0.0) + 14.0;
+            let dx = r.right() - 14.0 - dw;
+            self.body.push_str(&format!(
+                r#"<rect x="{dx:.1}" y="{:.1}" width="{dw:.1}" height="21" rx="10.5" {}/>"#,
+                r.y + 12.0,
+                color_attrs("fill", d_col.with_alpha(0.16))
+            ));
+            self.body.push_str(&format!(
+                r#"<text x="{:.1}" y="{:.1}" text-anchor="middle" font-family="{}" font-size="11" font-weight="700" {}>{}</text>"#,
+                dx + dw * 0.5,
+                r.y + 26.0,
+                css_font_family(FontFamily::Mono),
+                color_attrs("fill", d_fg),
+                escape_xml(d)
+            ));
+        }
+
+        // Main KPI figure (auto-scaled cleanly if wide)
+        let max_val_w = (r.w - 32.0).max(60.0);
+        let mut val_fs = 28.0f32;
+        while val_fs > 16.0
+            && measure_line_width(value, val_fs, FontFamily::Sans, 700, 0.0) > max_val_w
+        {
+            val_fs -= 2.0;
+        }
+        self.body.push_str(&format!(
+            r#"<text x="{:.1}" y="{:.1}" font-family="{}" font-size="{val_fs:.1}" font-weight="700" {}>{}</text>"#,
+            r.x + 16.0,
+            r.y + 66.0,
+            css_font_family(FontFamily::Sans),
+            color_attrs("fill", self.theme.text_primary),
+            escape_xml(value)
+        ));
+
+        // Optional inline trend sparkline along the bottom
+        if trend.len() >= 2 {
+            let sx = r.x + 16.0;
+            let sw = (r.w - 32.0).max(40.0);
+            let sy = r.y + 82.0;
+            let sh = (r.bottom() - sy - 12.0).clamp(18.0, 38.0);
+            let min_v = trend.iter().copied().fold(f64::INFINITY, f64::min);
+            let max_v = trend.iter().copied().fold(f64::NEG_INFINITY, f64::max);
+            let span = (max_v - min_v).max(1e-6);
+            let pts: Vec<(f32, f32)> = trend
+                .iter()
+                .enumerate()
+                .map(|(i, &v)| {
+                    let px = sx + (i as f32 / (trend.len() - 1) as f32) * sw;
+                    let py = sy + sh - (((v - min_v) / span) as f32) * sh;
+                    (px, py)
+                })
+                .collect();
+
+            let mut line_d = format!("M {:.1} {:.1}", pts[0].0, pts[0].1);
+            for p in &pts[1..] {
+                line_d.push_str(&format!(" L {:.1} {:.1}", p.0, p.1));
+            }
+            let area_d = format!(
+                "{line_d} L {:.1} {:.1} L {:.1} {:.1} Z",
+                pts.last().unwrap().0,
+                sy + sh,
+                pts[0].0,
+                sy + sh
+            );
+            let gid = self.next_def_id("spkg");
+            self.defs.push_str(&format!(
+                r#"<linearGradient id="{gid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="{}" stop-opacity="0.32"/><stop offset="100%" stop-color="{}" stop-opacity="0"/></linearGradient>"#,
+                hex_rgb(accent),
+                hex_rgb(accent)
+            ));
+            self.body
+                .push_str(&format!(r#"<path d="{area_d}" fill="url(#{gid})"/>"#));
+            self.body.push_str(&format!(
+                r#"<path d="{line_d}" fill="none" {} stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>"#,
+                color_attrs("stroke", accent)
+            ));
+            let last = pts.last().unwrap();
+            self.body.push_str(&format!(
+                r#"<circle cx="{:.1}" cy="{:.1}" r="3.2" {}/>"#,
+                last.0,
+                last.1,
+                color_attrs("fill", accent)
+            ));
+        }
     }
 
     fn emit_connector(&mut self, rc: &RoutedConnector) {

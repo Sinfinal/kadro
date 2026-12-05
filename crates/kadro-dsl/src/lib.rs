@@ -31,12 +31,16 @@ pub fn parse_auto(src: &str, format_hint: Option<&str>) -> Result<Document> {
         }
         Some("kdr" | "dsl") => parse_kdr(src),
         _ => {
+            let lower = trimmed.to_ascii_lowercase();
             if trimmed.starts_with('{') {
                 serde_json::from_str(src).map_err(KadroError::from)
-            } else if trimmed.starts_with("flowchart ")
-                || trimmed.starts_with("graph ")
-                || trimmed.starts_with("flowchart\n")
-                || trimmed.starts_with("sequenceDiagram")
+            } else if lower.starts_with("flowchart ")
+                || lower.starts_with("flowchart\n")
+                || lower.starts_with("flowchart\r")
+                || lower.starts_with("graph ")
+                || lower.starts_with("sequencediagram")
+                || lower.starts_with("erdiagram")
+                || lower.starts_with("statediagram")
             {
                 let kdr = mermaid_to_kdr(src, "obsidian")?;
                 parse_kdr(&kdr)
@@ -97,5 +101,63 @@ mod tests {
         let kdr = mermaid_to_kdr(mmd, "obsidian").unwrap();
         let doc = parse_kdr(&kdr).unwrap();
         assert_eq!(doc.artboards[0].connectors.len(), 3);
+    }
+
+    #[test]
+    fn imports_mermaid_erd_and_state() {
+        let erd = r#"
+            erDiagram
+            USER {
+                uuid id PK
+                string email
+            }
+            ORDER {
+                uuid id PK
+                uuid user_id FK
+                decimal total
+            }
+            USER ||--o{ ORDER : places
+        "#;
+        let erd_doc = parse_auto(erd, None).unwrap();
+        assert_eq!(erd_doc.artboards[0].connectors.len(), 1);
+        assert_eq!(
+            erd_doc.artboards[0].connectors[0].arrow,
+            kadro_core::ArrowKind::Crow
+        );
+
+        let st = r#"
+            stateDiagram-v2
+            [*] --> Idle
+            Idle --> Running : start
+            Running --> Done : ok
+            Done --> [*]
+        "#;
+        let st_doc = parse_auto(st, None).unwrap();
+        assert_eq!(st_doc.artboards[0].connectors.len(), 4);
+    }
+
+    #[test]
+    fn parses_v1_1_widgets_and_trailing_commas() {
+        let src = r#"
+            theme "obsidian"
+            artboard "Widgets" 1200x760 pad=36 gap=18 {
+                row gap=16 {
+                    stat label="Latency" value="2.5 ms" delta="-74x" trend=[131, 40, 12, 2.5,] color=#10b981 grow=1
+                    qr "https://github.com/Sinfinal/kadro" size=96 label="GitHub"
+                }
+                callout type=tip title="Pure Rust" text="Zero Chromium, zero Node, zero Python."
+                timeline dir=horizontal items=[
+                    { date: "v1.0", title: "Core", status: "done", },
+                    { date: "v1.1", title: "Widgets", status: "active", },
+                ]
+                tree title="kadro/" items=[
+                    "crates/",
+                    "  kadro-core/ # IR & Themes",
+                    "Cargo.toml    # Workspace",
+                ]
+            }
+        "#;
+        let doc = parse_kdr(src).unwrap();
+        assert_eq!(doc.artboards[0].children.len(), 4);
     }
 }

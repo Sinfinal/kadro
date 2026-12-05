@@ -1202,9 +1202,186 @@ impl EvalCtx {
                     .unwrap_or(ImageFit::Cover);
                 NodeKind::Image { src, fit }
             }
+            "qr" | "qrcode" => {
+                let data = eval_args
+                    .first()
+                    .map(Value::as_string)
+                    .or_else(|| eval_props.get("data").map(Value::as_string))
+                    .or_else(|| eval_props.get("url").map(Value::as_string))
+                    .unwrap_or_else(|| "https://github.com/Sinfinal/kadro".into());
+                let size = eval_props
+                    .get("size")
+                    .and_then(Value::as_f32)
+                    .unwrap_or(104.0)
+                    .clamp(48.0, 512.0);
+                let fg = eval_props
+                    .get("color")
+                    .or_else(|| eval_props.get("fg"))
+                    .and_then(Value::as_color);
+                let bg = eval_props
+                    .get("bg")
+                    .or_else(|| eval_props.get("fill"))
+                    .and_then(Value::as_color);
+                let label = eval_props.get("label").map(Value::as_string);
+                NodeKind::Qr {
+                    data,
+                    size,
+                    fg,
+                    bg,
+                    label,
+                }
+            }
+            "callout" | "alert" | "admonition" => {
+                let kind_str = eval_props
+                    .get("type")
+                    .or_else(|| eval_props.get("kind"))
+                    .or_else(|| eval_props.get("variant"))
+                    .map(Value::as_string)
+                    .unwrap_or_else(|| "info".into());
+                let variant = match kind_str.to_ascii_lowercase().as_str() {
+                    "tip" | "success" | "ok" => CalloutKind::Tip,
+                    "warning" | "warn" | "caution" => CalloutKind::Warning,
+                    "danger" | "error" | "critical" => CalloutKind::Danger,
+                    "note" | "neutral" => CalloutKind::Note,
+                    _ => CalloutKind::Info,
+                };
+                let title = eval_props
+                    .get("title")
+                    .map(Value::as_string)
+                    .or_else(|| eval_args.first().map(Value::as_string));
+                let icon = eval_props.get("icon").map(Value::as_string);
+                let color = eval_props.get("color").and_then(Value::as_color);
+                NodeKind::Callout {
+                    variant,
+                    title,
+                    icon,
+                    color,
+                }
+            }
+            "timeline" | "roadmap" => {
+                let horizontal = eval_props
+                    .get("dir")
+                    .or_else(|| eval_props.get("direction"))
+                    .map(|v| {
+                        !matches!(
+                            v.as_string().to_ascii_lowercase().as_str(),
+                            "col" | "vertical" | "v"
+                        )
+                    })
+                    .unwrap_or(true);
+                let mut items = Vec::new();
+                if let Some(Value::List(raw)) =
+                    eval_props.get("items").or_else(|| eval_props.get("steps"))
+                {
+                    for entry in raw {
+                        match entry {
+                            Value::Map(m) => {
+                                let date = m
+                                    .get("date")
+                                    .or_else(|| m.get("phase"))
+                                    .map(Value::as_string)
+                                    .unwrap_or_default();
+                                let title = m
+                                    .get("title")
+                                    .or_else(|| m.get("label"))
+                                    .map(Value::as_string)
+                                    .unwrap_or_default();
+                                let desc = m
+                                    .get("desc")
+                                    .or_else(|| m.get("description"))
+                                    .map(Value::as_string);
+                                let status = match m
+                                    .get("status")
+                                    .map(Value::as_string)
+                                    .unwrap_or_default()
+                                    .to_ascii_lowercase()
+                                    .as_str()
+                                {
+                                    "done" | "complete" | "shipped" => TimelineStatus::Done,
+                                    "planned" | "upcoming" | "todo" | "next" => {
+                                        TimelineStatus::Planned
+                                    }
+                                    _ => TimelineStatus::Active,
+                                };
+                                let color = m.get("color").and_then(Value::as_color);
+                                items.push(TimelineItem {
+                                    date,
+                                    title,
+                                    desc,
+                                    status,
+                                    color,
+                                });
+                            }
+                            other => {
+                                items.push(TimelineItem {
+                                    date: String::new(),
+                                    title: other.as_string(),
+                                    desc: None,
+                                    status: TimelineStatus::Active,
+                                    color: None,
+                                });
+                            }
+                        }
+                    }
+                }
+                NodeKind::Timeline { items, horizontal }
+            }
+            "tree" | "filetree" => {
+                let title = eval_props
+                    .get("title")
+                    .map(Value::as_string)
+                    .or_else(|| eval_args.first().map(Value::as_string));
+                let items = match eval_props.get("items").or_else(|| eval_props.get("lines")) {
+                    Some(Value::List(l)) => l.iter().map(Value::as_string).collect(),
+                    _ => raw_text_block
+                        .map(|raw| raw.lines().map(ToString::to_string).collect())
+                        .unwrap_or_default(),
+                };
+                let font_size = eval_props
+                    .get("size")
+                    .or_else(|| eval_props.get("font_size"))
+                    .and_then(Value::as_f32)
+                    .unwrap_or(13.0);
+                NodeKind::Tree {
+                    title,
+                    items,
+                    font_size,
+                }
+            }
+            "stat" | "kpi" | "metric" => {
+                let label = eval_props
+                    .get("label")
+                    .or_else(|| eval_props.get("title"))
+                    .map(Value::as_string)
+                    .or_else(|| eval_args.first().map(Value::as_string))
+                    .unwrap_or_else(|| "Metric".into());
+                let value = eval_props
+                    .get("value")
+                    .map(Value::as_string)
+                    .or_else(|| eval_args.get(1).map(Value::as_string))
+                    .unwrap_or_else(|| "0".into());
+                let delta = eval_props
+                    .get("delta")
+                    .or_else(|| eval_props.get("change"))
+                    .map(Value::as_string);
+                let trend = match eval_props.get("trend").or_else(|| eval_props.get("spark")) {
+                    Some(Value::List(l)) => l.iter().filter_map(Value::as_f64).collect(),
+                    _ => Vec::new(),
+                };
+                let color = eval_props.get("color").and_then(Value::as_color);
+                let icon = eval_props.get("icon").map(Value::as_string);
+                NodeKind::Stat {
+                    label,
+                    value,
+                    delta,
+                    trend,
+                    color,
+                    icon,
+                }
+            }
             other => {
                 return Err(KadroError::Eval(format!(
-                    "Unknown element `{other}` at {}:{} (try `card`, `row`, `col`, `grid`, `text`, `badge`, `icon`, `chart`, `code`, `window`, `table`)",
+                    "Unknown element `{other}` at {}:{} (try `card`, `row`, `col`, `grid`, `text`, `badge`, `icon`, `chart`, `code`, `window`, `table`, `qr`, `callout`, `timeline`, `tree`, `stat`)",
                     span.line, span.col
                 )));
             }
@@ -1213,6 +1390,29 @@ impl EvalCtx {
         let mut node = Node::new(id, kind);
         node.span = Some(span);
         apply_layout_and_style(&mut node, &eval_props, &self.theme_name);
+
+        // Ergonomic shorthand: `callout type=tip title="..." text="..."` injects a child text node
+        if matches!(node.kind, NodeKind::Callout { .. })
+            && body.is_empty()
+            && let Some(msg) = eval_props.get("text").or_else(|| eval_props.get("message"))
+        {
+            let th = Theme::by_name(&self.theme_name);
+            let mut tnode = Node::new(
+                self.next_id("callout_text"),
+                NodeKind::Text {
+                    content: msg.as_string(),
+                    typo: Typography {
+                        size: 13.5,
+                        weight: 400,
+                        color: Some(th.text_secondary),
+                        line_height: 1.45,
+                        ..Default::default()
+                    },
+                },
+            );
+            tnode.span = Some(span);
+            node.children.push(tnode);
+        }
 
         for stmt in body {
             self.eval_child_stmt(stmt, &mut node.children, out_connectors, slot_children)?;

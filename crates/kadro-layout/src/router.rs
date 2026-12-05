@@ -75,16 +75,90 @@ pub struct RoutedConnector {
     pub colliding_nodes: Vec<String>,
 }
 
-/// Route all connectors on an artboard with obstacle-aware orthogonal corridor selection.
+/// Route all connectors on an artboard with obstacle-aware orthogonal corridor selection
+/// and automatic connector label pill de-overlapping.
 pub fn route_connectors(
     connectors: &[Connector],
     node_rects: &HashMap<String, Rect>,
     obstacle_rects: &[(String, Rect)],
 ) -> Vec<RoutedConnector> {
-    connectors
+    let mut routed: Vec<RoutedConnector> = connectors
         .iter()
         .map(|conn| route_one(conn, node_rects, obstacle_rects))
-        .collect()
+        .collect();
+    deoverlap_connector_labels(&mut routed, obstacle_rects);
+    routed
+}
+
+fn deoverlap_connector_labels(routed: &mut [RoutedConnector], obstacles: &[(String, Rect)]) {
+    let mut placed: Vec<Rect> = Vec::new();
+    for rc in routed.iter_mut() {
+        let Some(ref lbl) = rc.connector.label else {
+            continue;
+        };
+        if rc.waypoints.len() < 2 {
+            continue;
+        }
+        let pw = lbl.chars().count() as f32 * 7.2 + 22.0;
+        let ph = 26.0f32;
+        let pill_rect = |(x, y): (f32, f32)| Rect::new(x - pw * 0.5, y - ph * 0.5, pw, ph);
+
+        let mut candidates: Vec<(f32, f32)> = Vec::new();
+        if let Some(p) = rc.label_pos {
+            candidates.push(p);
+        }
+        // Prefer later/target-leg segments first on multi-bend forks so sibling branches separate naturally
+        if !matches!(
+            rc.connector.style,
+            ConnectorStyle::Curved | ConnectorStyle::Sketch
+        ) {
+            for w in rc.waypoints.windows(2).rev() {
+                let len = (w[1].0 - w[0].0).hypot(w[1].1 - w[0].1);
+                if len >= 20.0 {
+                    candidates.push(((w[0].0 + w[1].0) * 0.5, (w[0].1 + w[1].1) * 0.5));
+                    if len >= 56.0 {
+                        candidates.push((
+                            w[0].0 + (w[1].0 - w[0].0) * 0.65,
+                            w[0].1 + (w[1].1 - w[0].1) * 0.65,
+                        ));
+                        candidates.push((
+                            w[0].0 + (w[1].0 - w[0].0) * 0.35,
+                            w[0].1 + (w[1].1 - w[0].1) * 0.35,
+                        ));
+                    }
+                }
+            }
+        }
+        if let Some(base) = rc.label_pos {
+            for dy in [28.0f32, -28.0, 56.0, -56.0] {
+                candidates.push((base.0, base.1 + dy));
+            }
+        }
+
+        let chosen = candidates
+            .into_iter()
+            .min_by(|&a, &b| {
+                let score = |pt: (f32, f32)| -> (usize, usize) {
+                    let r = pill_rect(pt);
+                    let lbl_hits = placed
+                        .iter()
+                        .filter(|o| r.intersection_area(**o) > 1.0)
+                        .count();
+                    let obs_hits = obstacles
+                        .iter()
+                        .filter(|(_, o)| r.intersection_area(*o) > 4.0)
+                        .count();
+                    (lbl_hits, obs_hits)
+                };
+                score(a).cmp(&score(b))
+            })
+            .or(rc.label_pos);
+
+        if let Some(pt) = chosen {
+            rc.label_pos = Some(pt);
+            placed.push(pill_rect(pt));
+        }
+    }
 }
 
 fn route_one(

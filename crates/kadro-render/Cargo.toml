@@ -6,19 +6,24 @@ license.workspace = true
 repository.workspace = true
 description = "Pure-Rust SVG generator, 8-type vector chart engine, syntax highlighter, sketch renderer, Retina PNG rasterizer, multi-page vector PDF writer, and SSIM visual diff engine."
 
+[features]
+default = ["raster"]
+raster = ["dep:usvg", "dep:resvg", "dep:tiny-skia", "dep:fontdb", "dep:svg2pdf", "dep:pdf-writer", "dep:png"]
+
 [dependencies]
 kadro-core.workspace = true
 kadro-layout.workspace = true
 kadro-lint.workspace = true
 serde.workspace = true
-usvg.workspace = true
-resvg.workspace = true
-tiny-skia.workspace = true
-fontdb.workspace = true
-svg2pdf.workspace = true
-pdf-writer.workspace = true
-png.workspace = true
+qrcode.workspace = true
 base64.workspace = true
+usvg = { workspace = true, optional = true }
+resvg = { workspace = true, optional = true }
+tiny-skia = { workspace = true, optional = true }
+fontdb = { workspace = true, optional = true }
+svg2pdf = { workspace = true, optional = true }
+pdf-writer = { workspace = true, optional = true }
+png = { workspace = true, optional = true }
 
 [dev-dependencies]
 kadro-dsl.workspace = true

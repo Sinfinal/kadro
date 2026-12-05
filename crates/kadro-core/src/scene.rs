@@ -560,6 +560,38 @@ pub enum ImageFit {
     Fill,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum CalloutKind {
+    #[default]
+    Info,
+    Tip,
+    Warning,
+    Danger,
+    Note,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum TimelineStatus {
+    Done,
+    #[default]
+    Active,
+    Planned,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct TimelineItem {
+    pub date: String,
+    pub title: String,
+    #[serde(default)]
+    pub desc: Option<String>,
+    #[serde(default)]
+    pub status: TimelineStatus,
+    #[serde(default)]
+    pub color: Option<Color>,
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum NodeKind {
@@ -658,6 +690,56 @@ pub enum NodeKind {
         #[serde(default)]
         fit: ImageFit,
     },
+    /// Pure-Rust vector QR code with optional caption label.
+    Qr {
+        data: String,
+        #[serde(default = "default_qr_size")]
+        size: f32,
+        #[serde(default)]
+        fg: Option<Color>,
+        #[serde(default)]
+        bg: Option<Color>,
+        #[serde(default)]
+        label: Option<String>,
+    },
+    /// Styled left-accent alert box container (`info`, `tip`, `warning`, `danger`, `note`).
+    Callout {
+        #[serde(default)]
+        variant: CalloutKind,
+        #[serde(default)]
+        title: Option<String>,
+        #[serde(default)]
+        icon: Option<String>,
+        #[serde(default)]
+        color: Option<Color>,
+    },
+    /// Horizontal or vertical product roadmap / release milestone track.
+    Timeline {
+        items: Vec<TimelineItem>,
+        #[serde(default = "default_true")]
+        horizontal: bool,
+    },
+    /// Developer file & directory tree card with optional inline `# comment` annotations.
+    Tree {
+        #[serde(default)]
+        title: Option<String>,
+        items: Vec<String>,
+        #[serde(default = "default_code_size")]
+        font_size: f32,
+    },
+    /// Unified KPI metric card with delta pill and optional inline trend sparkline.
+    Stat {
+        label: String,
+        value: String,
+        #[serde(default)]
+        delta: Option<String>,
+        #[serde(default)]
+        trend: Vec<f64>,
+        #[serde(default)]
+        color: Option<Color>,
+        #[serde(default)]
+        icon: Option<String>,
+    },
 }
 
 fn default_icon_size() -> f32 {
@@ -671,6 +753,9 @@ fn default_progress_max() -> f32 {
 }
 fn default_code_size() -> f32 {
     13.0
+}
+fn default_qr_size() -> f32 {
+    104.0
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

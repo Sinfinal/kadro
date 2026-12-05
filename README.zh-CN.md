@@ -77,16 +77,19 @@ git clone https://github.com/Sinfinal/kadro.git
 cd kadro
 cargo install --path crates/kadro-cli --locked
 
-# 1. 从内置模板快速初始化并导出 SVG + Retina PNG + 矢量 PDF + React TSX
-kadro init architecture --out arch.kdr
-kadro render arch.kdr --fix --strict --svg arch.svg --png arch.png --pdf arch.pdf --tsx Arch.tsx
+# 1. 从 15 套内置模板快速初始化，导出 SVG / Retina PNG / 矢量 PDF / React TSX / CSS & Tailwind v4 Tokens
+kadro init roadmap --out plan.kdr
+kadro render plan.kdr --fix --strict --svg plan.svg --png plan.png --pdf plan.pdf --tsx Plan.tsx --css-tokens tokens.css
 
-# 2. 将已有 Mermaid 流程图/时序图一键升级为高颜值主题架构图
-kadro import examples/mermaid-upgrade.mmd --from mermaid --theme obsidian --out arch.kdr
-kadro render arch.kdr --fix --png arch.png
+# 2. 零 DSL 一键生成 OpenGraph / 发布宣传卡（支持 KPI 指标与矢量二维码）
+kadro og --title "Kadro v1.1" --subtitle "纯 Rust 无头矢量设计与视觉质检引擎" --stat "Layout=1.7ms" --qr "https://github.com/Sinfinal/kadro" --png og.png
 
-# 3. 启动内置本地实时预览工作室（自动热重载）
-kadro serve arch.kdr --port 7744
+# 3. 将已有 Mermaid（flowchart / sequenceDiagram / erDiagram / stateDiagram-v2）一键升级为高颜值主题架构图
+kadro import examples/mermaid-erd.mmd --from mermaid --theme obsidian --out erd.kdr
+kadro render examples/mermaid-state.mmd --fix --png state.png
+
+# 4. 启动内置本地 Live Studio 2.0（热重载 + 点击跳转 DSL 行 + 内置 SSIM 可视化 Diff + Mermaid 导入）
+kadro serve plan.kdr --port 7744
 
 # 4. 运行本机真实性能基准
 kadro bench --iterations 15

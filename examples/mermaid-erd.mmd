@@ -1,0 +1,28 @@
+erDiagram
+    WORKSPACE {
+        uuid id PK
+        string slug
+        string plan
+        timestamp created_at
+    }
+    SCENE {
+        uuid id PK
+        uuid workspace_id FK
+        string title
+        string theme
+    }
+    REVISION {
+        uuid id PK
+        uuid scene_id FK
+        int version
+        float ssim_score
+    }
+    EXPORT_JOB {
+        uuid id PK
+        uuid revision_id FK
+        string format
+        string status
+    }
+    WORKSPACE ||--o{ SCENE : owns
+    SCENE ||--o{ REVISION : tracks
+    REVISION ||--o{ EXPORT_JOB : triggers

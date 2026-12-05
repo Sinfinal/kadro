@@ -1,0 +1,55 @@
+theme "linear"
+
+artboard "Repository Architecture" size=1280x760 pad=42 gap=20 backdrop=grid {
+  row justify=between align=center {
+    col gap=6 {
+      badge "PURE RUST WORKSPACE" icon="folder" color=#a5b4fc
+      text "Kadro — Modular 9-Crate Architecture" size=30 weight=700
+    }
+    badge "Edition 2024 • MIT License" icon="shield-check" color=#34d399
+  }
+
+  row gap=20 grow=1 {
+    tree title="kadro/" grow=1 items=[
+      "crates/",
+      "  kadro-core/      # Scene IR, WCAG math, 12 themes, 125+ icons",
+      "  kadro-dsl/       # Lexer, parser, eval, Mermaid (4 kinds), GBNF",
+      "  kadro-layout/    # Embedded OFL fonts, Taffy Flex/Grid, router",
+      "  kadro-lint/      # 12 deterministic visual checks + auto-fixer",
+      "  kadro-render/    # SVG 1.1, 8 charts, QR, Retina PNG, vector PDF",
+      "  kadro-export/    # React/Tailwind TSX, HTML, W3C & CSS tokens",
+      "  kadro-mcp/       # Ultra-lean 5-tool JSON-RPC 2.0 stdio server",
+      "  kadro-studio/    # Live Studio 2.0 with Diff, Pan/Zoom & Reload",
+      "  kadro-cli/       # Single static binary (render/og/lint/diff)",
+      "docs/",
+      "  dsl-reference.md # Complete .kdr syntax & widget guide",
+      "  benchmarks.md    # Reproducible latency & token-economy metrics",
+      "  mcp-guide.md     # 5-tool MCP protocol & client setup",
+      "examples/          # 14 production scenes & Mermaid diagrams",
+      "grammar/kadro.gbnf # Constrained-decoding grammar for local LLMs",
+      "Cargo.toml         # Unified workspace & release LTO profile",
+      "SKILL.md           # Drop-in agent skill for Claude, Codex, Cursor",
+      "README.md          # Full showcase gallery & quickstart",
+    ]
+
+    col gap=16 w=430 {
+      grid cols=2 gap=14 {
+        stat label="Binary Size" value="7.8 MB" delta="Static" color=#34d399 shadow=sm
+        stat label="MCP Schema" value="<1k tok" delta="5 tools" color=#818cf8 shadow=sm
+      }
+
+      code lang="bash" title="Zero-Config CLI" line_numbers=false {
+        """
+kadro init roadmap -o plan.kdr
+kadro render plan.kdr --fix --png plan.png
+kadro og --title "Kadro v1.1" --png og.png
+kadro serve plan.kdr --port 7744
+"""
+      }
+
+      callout type=info title="Universal Mermaid Upgrade" text="Import flowchart, sequenceDiagram, erDiagram, and stateDiagram-v2 directly into themed .kdr scenes."
+
+      callout type=warning title="Zero Browser Overhead" text="No Chromium, no Playwright, no Node.js runtime — runs natively in CI containers in <150 ms."
+    }
+  }
+}

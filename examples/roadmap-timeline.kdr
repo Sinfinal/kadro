@@ -1,0 +1,27 @@
+theme "obsidian"
+
+artboard "Kadro 2026 Product Roadmap" size=1280x740 pad=44 gap=22 backdrop=dots {
+  row justify=between align=center {
+    col gap=6 {
+      badge "2026 RELEASE ROADMAP" icon="rocket" color=#a5b4fc
+      text "Kadro — Headless Design Engine for AI Agents" size=32 weight=700
+    }
+    qr "https://github.com/Sinfinal/kadro" size=92 label="Sinfinal/kadro"
+  }
+
+  grid cols=4 gap=16 {
+    stat label="Layout Solve" value="1.7 ms" delta="-74x" trend=[131, 64, 22, 8, 3, 1.7] color=#34d399 icon="zap" shadow=sm
+    stat label="Built-in Widgets" value="25+" delta="+5 new" trend=[12, 16, 20, 25] color=#818cf8 icon="layers" shadow=sm
+    stat label="Visual Checks" value="12 rules" delta="WCAG AA" trend=[4, 7, 10, 12] color=#38bdf8 icon="shield-check" shadow=sm
+    stat label="Runtime Deps" value="Zero" delta="7.8 MB" trend=[480, 120, 35, 8] color=#fbbf24 icon="package" shadow=sm
+  }
+
+  timeline dir=horizontal items=[
+    { date: "v1.0", title: "Core Engine", desc: "Taffy Flexbox/Grid, 12 themes, 8 charts, 12 lint rules & 5-tool MCP", status: "done" },
+    { date: "v1.1", title: "Docs & Studio 2.0", desc: "QR, Callout, Timeline, Tree, Stat, Mermaid ERD/State & OG CLI", status: "active" },
+    { date: "v1.2", title: "WASM Playground", desc: "Zero-install in-browser Rust WASM compiler on GitHub Pages", status: "planned" },
+    { date: "v1.3", title: "Hardening & HTTP", desc: "Fuzzing suite, CJK showcase, MCP HTTP & CI regression gates", status: "planned" },
+  ]
+
+  callout type=tip title="Deterministic Visual Craftsmanship" text="Every render validates WCAG AA contrast, zero text overflow, zero sibling overlap, and obstacle-avoiding connectors in under 3 milliseconds — with automatic multi-pass repair via --fix."
+}

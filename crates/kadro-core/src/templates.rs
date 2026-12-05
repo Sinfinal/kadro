@@ -727,6 +727,93 @@ artboard "Resume A4" size=794x1123 pad=48 gap=20 backdrop=none {
 }
 "#,
     },
+    TemplateDef {
+        id: "roadmap",
+        category: "product",
+        size: "1280x720",
+        description: "Product release roadmap with horizontal timeline track, KPI sparkline stats, callout, and QR code",
+        source: r#"theme "obsidian"
+
+artboard "Product Roadmap" size=1280x720 pad=44 gap=22 backdrop=dots {
+  row justify=between align=center {
+    col gap=6 {
+      badge "2026 RELEASE ROADMAP" icon="rocket" color=#a5b4fc
+      text "Kadro Pure-Rust Design Engine" size=32 weight=700
+    }
+    qr "https://github.com/Sinfinal/kadro" size=88 label="github.com/Sinfinal/kadro"
+  }
+
+  grid cols=4 gap=16 {
+    stat label="Layout Solve" value="1.7 ms" delta="-74x" trend=[131, 64, 22, 8, 3, 1.7] color=#34d399 icon="zap" shadow=sm
+    stat label="Built-in Widgets" value="25+" delta="+5 new" trend=[12, 16, 20, 25] color=#818cf8 icon="layers" shadow=sm
+    stat label="Visual Checks" value="12 rules" delta="WCAG AA" trend=[4, 7, 10, 12] color=#38bdf8 icon="shield-check" shadow=sm
+    stat label="Runtime Deps" value="Zero" delta="7.8 MB" trend=[480, 120, 35, 8] color=#fbbf24 icon="package" shadow=sm
+  }
+
+  timeline dir=horizontal items=[
+    { date: "v1.0", title: "Core Engine", desc: "Taffy Flexbox/Grid, 12 themes, 8 vector charts, 12 lint rules, 5-tool MCP", status: "done" },
+    { date: "v1.1", title: "Docs & Studio 2.0", desc: "QR, Callout, Timeline, Tree, Stat, Mermaid ERD/State, OG CLI & Diff Studio", status: "active" },
+    { date: "v1.2", title: "WASM Playground", desc: "Zero-install in-browser Rust WASM compiler hosted on GitHub Pages", status: "planned" },
+    { date: "v1.3", title: "Enterprise Hardening", desc: "Fuzzing suite, CJK showcase, MCP HTTP transport & CI regression gates", status: "planned" },
+  ]
+
+  callout type=tip title="Agent-First Visual Engineering" text="Every release ships deterministic sub-3ms SVG generation, Retina PNG rasterization, multi-page vector PDF, and automatic WCAG AA visual auto-repair."
+}
+"#,
+    },
+    TemplateDef {
+        id: "repo-overview",
+        category: "developer",
+        size: "1280x760",
+        description: "Developer repository architecture card with vector file tree, callouts, KPI stats, and CLI snippet",
+        source: r#"theme "linear"
+
+artboard "Repository Architecture" size=1280x760 pad=42 gap=20 backdrop=grid {
+  row justify=between align=center {
+    col gap=6 {
+      badge "WORKSPACE OVERVIEW" icon="folder" color=#a5b4fc
+      text "Kadro — 9-Crate Pure-Rust Architecture" size=30 weight=700
+    }
+    badge "Edition 2024 • MIT" icon="shield-check" color=#34d399
+  }
+
+  row gap=20 grow=1 {
+    tree title="kadro/" grow=1 items=[
+      "crates/",
+      "  kadro-core/      # Scene IR, WCAG color math, 12 themes, 125+ icons",
+      "  kadro-dsl/       # Lexer, parser, eval, Mermaid (4 kinds), GBNF",
+      "  kadro-layout/    # Embedded OFL fonts, Taffy Flex/Grid, router",
+      "  kadro-lint/      # 12 deterministic visual checks + auto-fixer",
+      "  kadro-render/    # SVG 1.1, 8 charts, QR, Retina PNG, vector PDF",
+      "  kadro-export/    # React/Tailwind TSX, HTML viewer, W3C & CSS tokens",
+      "  kadro-mcp/       # Ultra-lean 5-tool JSON-RPC 2.0 stdio server",
+      "  kadro-studio/    # Embedded Live Studio 2.0 with Diff & Hot Reload",
+      "  kadro-cli/       # Single static binary (render/og/lint/diff/serve)",
+      "Cargo.toml         # Unified workspace & release LTO profile",
+      "SKILL.md           # Drop-in agent skill for Claude, Codex, Cursor",
+    ]
+
+    col gap=16 w=440 {
+      grid cols=2 gap=14 {
+        stat label="Binary Size" value="7.8 MB" delta="Static" color=#34d399 shadow=sm
+        stat label="MCP Schema" value="<1k tok" delta="5 tools" color=#818cf8 shadow=sm
+      }
+
+      code lang="bash" title="Quick Start CLI" line_numbers=false {
+        """
+kadro init roadmap -o plan.kdr
+kadro render plan.kdr --fix --png plan.png
+kadro og --title "Ship Faster" --png og.png
+kadro serve plan.kdr --port 7744
+"""
+      }
+
+      callout type=info title="Mermaid Upgrade Path" text="Convert existing flowchart, sequenceDiagram, erDiagram, and stateDiagram-v2 files directly into editable .kdr scenes."
+    }
+  }
+}
+"#,
+    },
 ];
 
 pub fn find_template(id: &str) -> Option<&'static TemplateDef> {

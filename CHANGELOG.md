@@ -2,6 +2,27 @@
 
 All notable changes to **Kadro** will be documented in this file.
 
+## [1.1.0] - 2026-12-06
+
+### Added
+- **5 New Pure-Rust Vector Widgets**:
+  - `qr`: Crisp pure-Rust vector QR code (`qrcode`) with rounded modules, quiet zone, custom colors, and optional caption label.
+  - `callout`: GitHub/Mintlify-style left-accent alert box (`info`, `tip`, `warning`, `danger`, `note`) with semantic icons and automatic WCAG-safe header contrast.
+  - `timeline`: Horizontal and vertical release roadmap / milestone track with glowing active halo, completed checkmarks, and auto-wrapped cards.
+  - `tree`: Developer repository file/directory tree card with nested elbow guide lines, extension-coded vector icons, and aligned inline `# comment` annotations.
+  - `stat`: Unified KPI metric card with uppercase label, auto-scaled value, color-coded delta pill, and optional bottom gradient sparkline.
+- **Universal Mermaid Importer Expansion**: Added native `erDiagram` (typed entity tables, PK/FK badges, crow's-foot connectors) and `stateDiagram-v2` (ranked state machines with start/end indicators) alongside `flowchart`, `graph`, and `sequenceDiagram`.
+- **1-Command OpenGraph Generator (`kadro og`)**: Generate publication-ready 1200×630 social preview cards with KPI stats and QR codes in one CLI command (`--emit-kdr` to customize).
+- **CSS & Tailwind v4 Design Token Exporter (`--css-tokens`)**: Exports `:root { --kadro-... }` custom properties plus Tailwind CSS v4 `@theme` blocks.
+- **Live Studio 2.0 (`kadro serve`)**: Added Ctrl+scroll zoom & drag-pan, click-node-to-jump-to-DSL-line inspector, built-in **Visual Diff mode** (`POST /api/diff` SSIM + heatmap PNG vs pinned baseline), Mermaid import modal (`POST /api/import/mermaid`), live DSL-to-SVG compression ratio pill, and HTTP dispatcher tests.
+- **2 New Built-in Templates (`roadmap`, `repo-overview`)**: Expanding built-in templates to 15.
+- **WASM-Ready Feature Gating**: `kadro-render` now supports `--no-default-features` (pure vector SVG + charts + QR with zero raster/OS deps).
+
+### Fixed
+- **Connector Label Pill De-Overlapping**: Added multi-segment candidate scoring + global label pill de-overlap pass in `kadro-layout::router` so forked orthogonal connectors never produce colliding edge labels.
+- **Trailing Commas in DSL**: Parser now gracefully accepts trailing commas in multi-line lists, maps, and function/component calls.
+- **macOS Intel Release Pipeline**: Switched `x86_64-apple-darwin` release builds to cross-compile cleanly on `macos-latest` and upgraded GitHub Actions to Node 24 versions.
+
 ## [1.0.0] - 2026-12-06
 
 ### Added

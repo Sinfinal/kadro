@@ -78,9 +78,14 @@ artboard "Overview" size=1280x640 pad=40 gap=24 backdrop=dots {
 - `icon "shield-check" size=24 color=#10b981 stroke=1.8` (125+ built-in icons; run `kadro catalog icons`)
 - `avatar "SF" size=36 color=#6366f1 status=#10b981`
 - `progress value=78 max=100 label="Coverage" color=#10b981 ring=false`
+- `qr "https://github.com/Sinfinal/kadro" size=104 color=#0f172a bg=#ffffff label="Scan"` — Pure-Rust vector QR code
+- `callout type=info|tip|warning|danger|note title="Heads Up" text="..."` — Left-accent alert box container (also accepts child `{ ... }` blocks)
+- `stat label="Latency" value="1.7 ms" delta="-74x" trend=[131, 40, 12, 1.7] color=#34d399 icon="zap"` — Unified KPI card with delta pill & inline trend sparkline
 
 ### Technical & Data Elements
 - `code lang="rust" title="lib.rs" line_numbers=true highlight="2,4-6" size=13 { """...""" }`
+- `tree title="kadro/" items=["crates/", "  kadro-core/ # Scene IR", "Cargo.toml # Workspace"]` — Vector repository file tree with nested guide lines & aligned comments
+- `timeline dir=horizontal|vertical items=[{date:"v1.0", title:"Core", desc:"...", status:"done"}, {date:"v1.1", title:"Widgets", status:"active"}]` — Product release roadmap track
 - `table headers=["A","B"] rows=[["1","2"]] zebra=true compact=false`
 - `chart type=bar|hbar|line|area|donut|spark|radar|heatmap title="..." labels=[...] values=[...] unit="ms" show_values=true show_grid=true show_legend=false`
   - Multi-series charts: `series=[{name:"v1", values:[10,20], color:#6366f1}, {name:"v2", values:[14,28], color:#10b981}]`

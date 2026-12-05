@@ -197,6 +197,10 @@ fn collect_rects(
                 | NodeKind::Chart(_)
                 | NodeKind::Code { .. }
                 | NodeKind::Shape(_)
+                | NodeKind::Callout { .. }
+                | NodeKind::Tree { .. }
+                | NodeKind::Stat { .. }
+                | NodeKind::Qr { .. }
         );
         if is_obstacle && n.rect.w > 4.0 && n.rect.h > 4.0 {
             obstacles.push((n.id.clone(), n.rect));
@@ -260,6 +264,7 @@ fn is_container(kind: &NodeKind) -> bool {
             | NodeKind::Card
             | NodeKind::Frame
             | NodeKind::Window { .. }
+            | NodeKind::Callout { .. }
     )
 }
 
@@ -312,6 +317,7 @@ fn build_node_style(node: &Node, _theme: &Theme) -> Style {
                     | NodeKind::Kbd { .. }
                     | NodeKind::Avatar { .. }
                     | NodeKind::Divider { .. }
+                    | NodeKind::Qr { .. }
             ) || l.width != DimensionValue::Auto
                 || l.height != DimensionValue::Auto
             {
@@ -332,9 +338,10 @@ fn build_node_style(node: &Node, _theme: &Theme) -> Style {
             | NodeKind::Icon { .. }
             | NodeKind::Kbd { .. }
             | NodeKind::Avatar { .. }
+            | NodeKind::Qr { .. }
     ) && l.width == DimensionValue::Auto
     {
-        // Prevent inline badges, icons, keycaps, and avatars from stretching across full column width!
+        // Prevent inline badges, icons, keycaps, avatars, and QR codes from stretching across full column width!
         s.align_self = Some(taffy::AlignSelf::FLEX_START);
     }
 
@@ -428,6 +435,35 @@ fn build_node_style(node: &Node, _theme: &Theme) -> Style {
                 width: length(g),
                 height: length(g),
             };
+        }
+        NodeKind::Callout { title, .. } => {
+            s.display = Display::Flex;
+            s.flex_direction = taffy::FlexDirection::Column;
+            let base = if l.padding.is_zero() {
+                Edges {
+                    top: 14.0,
+                    right: 16.0,
+                    bottom: 14.0,
+                    left: 18.0,
+                }
+            } else {
+                l.padding
+            };
+            let title_hdr = if title.is_some() { 26.0 } else { 0.0 };
+            s.padding = map_edges_lp(Edges {
+                top: base.top + title_hdr,
+                right: base.right,
+                bottom: base.bottom,
+                left: base.left + 4.0,
+            });
+            let g = l.gap.unwrap_or(6.0);
+            s.gap = Size {
+                width: length(g),
+                height: length(g),
+            };
+            if l.grow > 0.0 && l.min_width == DimensionValue::Auto {
+                s.min_size.width = length(0.0);
+            }
         }
         NodeKind::Grid { cols, rows } => {
             s.display = Display::Grid;
@@ -612,6 +648,72 @@ fn measure_leaf(
                 height: known.height.unwrap_or(default_h),
             }
         }
+        NodeKind::Qr { size, label, .. } => {
+            let pad = 16.0;
+            let lbl_h = if label.is_some() { 22.0 } else { 0.0 };
+            let box_w = (*size + pad).ceil();
+            let box_h = (*size + pad + lbl_h).ceil();
+            Size {
+                width: known.width.unwrap_or(box_w),
+                height: known.height.unwrap_or(box_h),
+            }
+        }
+        NodeKind::Callout { title, .. } => {
+            let h = if title.is_some() { 54.0 } else { 44.0 };
+            Size {
+                width: known.width.or(avail_w).unwrap_or(360.0),
+                height: known.height.unwrap_or(h),
+            }
+        }
+        NodeKind::Timeline { items, horizontal } => {
+            let count = items.len().max(1);
+            if *horizontal {
+                let has_desc = items.iter().any(|i| i.desc.is_some());
+                let def_h = if has_desc { 164.0 } else { 112.0 };
+                Size {
+                    width: known
+                        .width
+                        .or(avail_w)
+                        .unwrap_or((count as f32 * 220.0).max(320.0)),
+                    height: known.height.unwrap_or(def_h),
+                }
+            } else {
+                let row_h = 74.0;
+                Size {
+                    width: known.width.or(avail_w).unwrap_or(480.0),
+                    height: known.height.unwrap_or(count as f32 * row_h + 16.0),
+                }
+            }
+        }
+        NodeKind::Tree {
+            title,
+            items,
+            font_size,
+        } => {
+            let lh = (*font_size * 1.72).ceil();
+            let title_h = if title.is_some() { 34.0 } else { 0.0 };
+            let line_count = items.len().max(1);
+            let max_line_w = items
+                .iter()
+                .map(|l| measure_line_width(l, *font_size, FontFamily::Mono, 500, 0.0) + 46.0)
+                .fold(240.0f32, f32::max);
+            let intrinsic_w = (max_line_w + 32.0).ceil();
+            let intrinsic_h = (line_count as f32 * lh + 26.0 + title_h).ceil();
+            Size {
+                width: known
+                    .width
+                    .or(avail_w.map(|a| a.max(intrinsic_w.min(a))))
+                    .unwrap_or(intrinsic_w),
+                height: known.height.unwrap_or(intrinsic_h),
+            }
+        }
+        NodeKind::Stat { trend, .. } => {
+            let def_h = if trend.len() >= 2 { 126.0 } else { 96.0 };
+            Size {
+                width: known.width.or(avail_w).unwrap_or(210.0),
+                height: known.height.unwrap_or(def_h),
+            }
+        }
         NodeKind::Shape(ShapeKind::Line { x1, y1, x2, y2 }) => Size {
             width: known.width.unwrap_or((x2 - x1).abs().max(2.0)),
             height: known.height.unwrap_or((y2 - y1).abs().max(2.0)),
@@ -739,9 +841,20 @@ fn resolve_node_surface_color(node: &Node, theme: &Theme) -> Option<Color> {
         return Some(c);
     }
     match &node.kind {
-        NodeKind::Card => Some(theme.surface),
-        NodeKind::Window { .. } => Some(theme.code_bg),
-        NodeKind::Code { .. } => Some(theme.code_bg),
+        NodeKind::Card | NodeKind::Stat { .. } => Some(theme.surface),
+        NodeKind::Callout { variant, color, .. } => {
+            let base = color.unwrap_or(match variant {
+                CalloutKind::Info => theme.info,
+                CalloutKind::Tip => theme.success,
+                CalloutKind::Warning => theme.warning,
+                CalloutKind::Danger => theme.danger,
+                CalloutKind::Note => theme.accent,
+            });
+            Some(base.with_alpha(if theme.dark { 0.14 } else { 0.09 }))
+        }
+        NodeKind::Window { .. } | NodeKind::Code { .. } | NodeKind::Tree { .. } => {
+            Some(theme.code_bg)
+        }
         NodeKind::Badge { .. } => Some(theme.accent.with_alpha(0.18)),
         NodeKind::Kbd { .. } => Some(theme.surface_alt),
         NodeKind::Table { .. } => Some(theme.surface),

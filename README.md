@@ -78,6 +78,14 @@ Reproducible via `kadro bench --iterations 12` (see full breakdown in [`docs/ben
     <td width="50%"><img src="assets/showcase/erd-schema.png" alt="Blueprint ERD Schema" /><br/><sub><b>Blueprint ERDs</b> — crow's-foot connectors &amp; CAD blueprint grid</sub></td>
     <td width="50%"><img src="assets/showcase/pricing.png" alt="Light Pricing Cards" /><br/><sub><b>Light / Print Cards &amp; Decks</b> — crisp Paper theme &amp; multi-page vector PDF</sub></td>
   </tr>
+  <tr>
+    <td width="50%"><img src="assets/showcase/roadmap-timeline.png" alt="Product Roadmap with Timeline, Stat Sparklines, Callout & QR" /><br/><sub><b>Roadmaps &amp; QR Posters</b> — <code>timeline</code>, KPI <code>stat</code> sparklines, <code>callout</code> &amp; pure-Rust vector <code>qr</code></sub></td>
+    <td width="50%"><img src="assets/showcase/repo-overview.png" alt="Developer Repo Architecture Tree" /><br/><sub><b>Developer Repo Trees</b> — crisp <code>tree</code> guide lines, aligned comments &amp; alert callouts</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="assets/showcase/mermaid-erd.png" alt="Imported Mermaid erDiagram" /><br/><sub><b>Mermaid <code>erDiagram</code> Import</b> — PK/FK badges &amp; crow's-foot connectors automatically</sub></td>
+    <td width="50%"><img src="assets/showcase/og-cli-card.png" alt="1-Command OpenGraph Social Card" /><br/><sub><b>1-Command <code>kadro og</code> Cards</b> — zero-DSL OpenGraph cards with KPI stats &amp; QR codes</sub></td>
+  </tr>
 </table>
 
 ---
@@ -125,31 +133,39 @@ artboard "Hello" size=960x420 pad=44 gap=20 backdrop=dots {
 EOF
 ```
 
-### 2. Scaffold From 13 Built-In Templates
+### 2. Scaffold From 15 Built-In Templates or 1-Command `kadro og`
 
 ```bash
 kadro catalog templates
-kadro init architecture --out arch.kdr
-kadro render arch.kdr --fix --strict --svg arch.svg --png arch.png --pdf arch.pdf --tsx Arch.tsx
+kadro init roadmap --out plan.kdr
+kadro render plan.kdr --fix --strict --svg plan.svg --png plan.png --pdf plan.pdf --tsx Plan.tsx --css-tokens tokens.css
+
+# Zero-DSL OpenGraph / Social Card generator (great for CI & release notes)
+kadro og \
+  --title "Kadro v1.1" \
+  --subtitle "Pure-Rust headless Figma, charts, QR codes & visual-lint engine." \
+  --stat "Layout=1.7 ms" --stat "Binary=7.8 MB" --stat "Deps=Zero" \
+  --qr "https://github.com/Sinfinal/kadro" \
+  --png og.png
 ```
 
-### 3. Upgrade Existing Mermaid Flowcharts or Sequence Diagrams
+### 3. Upgrade Existing Mermaid Diagrams (`flowchart`, `sequenceDiagram`, `erDiagram`, `stateDiagram-v2`)
 
 ```bash
-kadro import examples/mermaid-upgrade.mmd --from mermaid --theme obsidian --out arch.kdr
-kadro render arch.kdr --fix --png arch.png
+kadro import examples/mermaid-erd.mmd --from mermaid --theme obsidian --out erd.kdr
+kadro render examples/mermaid-state.mmd --fix --png state.png
 ```
 
 <p align="center">
-  <img src="assets/showcase/mermaid-upgrade.png" alt="Mermaid Flowchart Upgraded by Kadro" width="100%" />
+  <img src="assets/showcase/mermaid-state.png" alt="Mermaid State Machine Upgraded by Kadro" width="100%" />
 </p>
 
-### 4. Launch Embedded Live Preview Studio
+### 4. Launch Embedded Live Preview Studio 2.0
 
 ```bash
-kadro serve arch.kdr --port 7744
+kadro serve plan.kdr --port 7744
 ```
-Opens a zero-dependency local web studio with live `.kdr` editing, file hot-reload, all 12 themes, template switcher, bounds/WCAG/lint overlays, node inspector, and one-click SVG/PNG/PDF/TSX downloads.
+Opens a zero-dependency local web studio with live `.kdr` editing, file hot-reload, all 12 themes, template switcher, Ctrl+scroll zoom & drag-pan, click-to-jump-to-DSL-line inspector, built-in **Visual Diff (SSIM heatmap vs pinned baseline)**, Mermaid importer modal, and one-click SVG/PNG/PDF/TSX/CSS-token exports.
 
 ### 5. Batch CI Rendering & Visual Regression Gates
 

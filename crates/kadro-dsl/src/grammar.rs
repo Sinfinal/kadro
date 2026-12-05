@@ -27,8 +27,8 @@ node-ref    ::= "#" ident | ident
 node-stmt   ::= node-tag (ws "#" ident)? (ws pos-arg)* (ws prop)* (ws block)? nl?
 node-tag    ::= "row" | "col" | "grid" | "stack" | "card" | "frame" | "spacer" | "divider"
               | "text" | "h1" | "h2" | "h3" | "badge" | "kbd" | "icon" | "avatar" | "progress"
-              | "code" | "window" | "table" | "chart" | "rect" | "circle" | "ellipse"
-              | "polygon" | "star" | "line" | "path" | "image" | "slot"
+              | "code" | "window" | "table" | "chart" | "qr" | "callout" | "timeline" | "tree" | "stat"
+              | "rect" | "circle" | "ellipse" | "polygon" | "star" | "line" | "path" | "image" | "slot"
 
 block       ::= "{" ws (stmt ws)* "}"
 pos-arg     ::= string | number | var
@@ -65,10 +65,10 @@ pub const KADRO_DSL_SPEC: &str = r#"# Kadro DSL (.kdr) Quick Reference
 - `artboard "Title" size=1280x720 pad=40 gap=20 backdrop=dots|grid|blueprint|radial_glow|paper|none { ... }`
 
 ## Elements
-- Containers: `row`, `col`, `grid cols=3`, `stack`, `card`, `frame`, `window style=mac|terminal|browser|phone title="..."`
+- Containers: `row`, `col`, `grid cols=3`, `stack`, `card`, `frame`, `callout type=info|tip|warning|danger|note title="..."`, `window style=mac|terminal|browser|phone title="..."`
 - Content: `text "..." size=18 weight=700 color=#fff align=left|center|right leading=1.4 font=sans|mono|serif max_lines=3`
-- Widgets: `badge "Label" icon="zap" fill=... color=...`, `kbd "⌘K"`, `icon "layers" size=24 color=...`, `avatar "SF" size=36 status=#10b981`, `progress value=75 max=100 ring=false`, `divider`, `spacer`
-- Code & Data: `code lang="rust" line_numbers=true highlight="2-4" { """...""" }`, `table headers=[...] rows=[[...]]`, `chart type=bar|hbar|line|area|donut|spark|radar|heatmap labels=[...] values=[...] unit="ms"`
+- Widgets: `badge "Label" icon="zap" fill=... color=...`, `kbd "⌘K"`, `icon "layers" size=24 color=...`, `avatar "SF" size=36 status=#10b981`, `progress value=75 max=100 ring=false`, `qr "https://..." size=104 label="Scan"`, `stat label="Latency" value="1.7 ms" delta="-74x" trend=[10,5,2]`, `divider`, `spacer`
+- Code & Data: `code lang="rust" line_numbers=true highlight="2-4" { """...""" }`, `tree title="src/" items=["crates/", "  core/ # IR"]`, `timeline dir=horizontal|vertical items=[{date:"v1.0", title:"Core", desc:"...", status:"done"}]`, `table headers=[...] rows=[[...]]`, `chart type=bar|hbar|line|area|donut|spark|radar|heatmap labels=[...] values=[...] unit="ms"`
 - Shapes: `rect`, `circle`, `ellipse`, `polygon sides=6`, `star points=5`, `line`, `path d="..."`, `image src="..."`
 - Diagrams: tag nodes with `#id` (`card #api { ... }`), then `connect #api -> #db label="SQL" style=orthogonal|curved|straight|elbow|sketch arrow=end|both|none|diamond|circle|crow dashed=false color=#38bdf8`
 

@@ -1,0 +1,13 @@
+stateDiagram-v2
+    [*] --> Parsing
+    Parsing : Lexer & AST Eval
+    Parsing --> Solving : valid AST
+    Solving : Taffy Flex/Grid + TTF
+    Solving --> Linting : solved rects
+    Linting : 12 WCAG & Geometry Rules
+    Linting --> AutoFixing : errors found
+    AutoFixing : Multi-Pass Repair
+    AutoFixing --> Solving : re-verify
+    Linting --> Exporting : 0 errors
+    Exporting : SVG / PNG / PDF / TSX
+    Exporting --> [*]

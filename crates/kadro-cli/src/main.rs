@@ -2,7 +2,8 @@ use clap::{Parser, Subcommand};
 use kadro_core::*;
 use kadro_dsl::{KADRO_DSL_SPEC, KADRO_GBNF, mermaid_to_kdr, parse_auto};
 use kadro_export::{
-    build_inspect_report, export_react_tsx, export_standalone_html, export_w3c_tokens,
+    build_inspect_report, export_css_tokens, export_react_tsx, export_standalone_html,
+    export_w3c_tokens,
 };
 use kadro_layout::solve_document;
 use kadro_lint::{lint_and_fix, lint_layout};
@@ -45,6 +46,9 @@ enum Commands {
         tsx: Option<PathBuf>,
         #[arg(long)]
         tokens: Option<PathBuf>,
+        /// Export CSS Custom Properties (:root) + Tailwind CSS v4 @theme tokens.
+        #[arg(long)]
+        css_tokens: Option<PathBuf>,
         /// Retina pixel scale for PNG export (1, 2, or 3).
         #[arg(long, default_value_t = 2.0)]
         scale: f32,
@@ -193,6 +197,41 @@ enum Commands {
         #[arg(long)]
         json: bool,
     },
+    /// Generate a crisp 1200x630 OpenGraph / social preview card in 1 command (zero DSL required).
+    Og {
+        #[arg(long)]
+        title: String,
+        #[arg(long)]
+        subtitle: Option<String>,
+        #[arg(long)]
+        badge: Option<String>,
+        /// Repeatable KPI stats in `Label=Value` format (e.g. `--stat "Latency=1.7ms"`).
+        #[arg(long = "stat")]
+        stats: Vec<String>,
+        /// Optional URL encoded as a crisp vector QR code in the card corner.
+        #[arg(long)]
+        qr: Option<String>,
+        /// Optional bottom footer label (e.g. `github.com/org/repo`).
+        #[arg(long)]
+        footer: Option<String>,
+        #[arg(long, default_value = "obsidian")]
+        theme: String,
+        #[arg(long, default_value = "1200x630")]
+        size: String,
+        #[arg(long)]
+        svg: Option<PathBuf>,
+        #[arg(long)]
+        png: Option<PathBuf>,
+        #[arg(long)]
+        pdf: Option<PathBuf>,
+        /// Save the generated .kdr DSL source so you can customize it further.
+        #[arg(long)]
+        emit_kdr: Option<PathBuf>,
+        #[arg(long, default_value_t = 2.0)]
+        scale: f32,
+        #[arg(long)]
+        json: bool,
+    },
 }
 
 fn main() -> ExitCode {
@@ -216,6 +255,7 @@ fn run(cli: Cli) -> Result<ExitCode> {
             html,
             tsx,
             tokens,
+            css_tokens,
             scale,
             theme,
             fix,
@@ -234,6 +274,7 @@ fn run(cli: Cli) -> Result<ExitCode> {
                 html,
                 tsx,
                 tokens,
+                css_tokens,
                 scale,
                 theme,
                 fix,
@@ -273,6 +314,7 @@ fn run(cli: Cli) -> Result<ExitCode> {
                 pdf,
                 html,
                 tsx,
+                None,
                 None,
                 scale,
                 theme,
@@ -538,7 +580,144 @@ fn run(cli: Cli) -> Result<ExitCode> {
             theme.as_deref(),
         ),
         Commands::Bench { iterations, json } => run_bench(iterations, json),
+        Commands::Og {
+            title,
+            subtitle,
+            badge,
+            stats,
+            qr,
+            footer,
+            theme,
+            size,
+            svg,
+            png,
+            pdf,
+            emit_kdr,
+            scale,
+            json,
+        } => {
+            let kdr = generate_og_kdr(
+                &title,
+                subtitle.as_deref(),
+                badge.as_deref(),
+                &stats,
+                qr.as_deref(),
+                footer.as_deref(),
+                &theme,
+                &size,
+            );
+            if let Some(ref p) = emit_kdr {
+                write_file(p, kdr.as_bytes())?;
+            }
+            run_render_pipeline(
+                &kdr,
+                Some("kdr"),
+                svg,
+                png,
+                pdf,
+                None,
+                None,
+                None,
+                None,
+                scale,
+                Some(theme),
+                true,
+                false,
+                false,
+                None,
+                json,
+            )
+        }
     }
+}
+
+#[allow(clippy::too_many_arguments)]
+fn generate_og_kdr(
+    title: &str,
+    subtitle: Option<&str>,
+    badge: Option<&str>,
+    stats: &[String],
+    qr: Option<&str>,
+    footer: Option<&str>,
+    theme: &str,
+    size: &str,
+) -> String {
+    let esc = |s: &str| s.replace('\\', "\\\\").replace('"', "\\\"");
+    let th = Theme::by_name(theme);
+    let badge_bg = th.accent.with_alpha(0.16).over(th.canvas_bg);
+    let badge_col = th.accent.ensure_contrast(badge_bg, 5.0).to_hex();
+    let mut kdr = format!("theme \"{}\"\n\n", esc(theme));
+    kdr.push_str(&format!(
+        "artboard \"OpenGraph Card\" size={size} pad=56 gap=26 backdrop=radial_glow {{\n"
+    ));
+
+    // Top row: badge + optional footer tag
+    kdr.push_str("  row justify=between align=center {\n");
+    let badge_lbl = badge.unwrap_or("OPEN SOURCE • KADRO");
+    kdr.push_str(&format!(
+        "    badge \"{}\" icon=\"sparkles\" size=13 color={badge_col}\n",
+        esc(badge_lbl)
+    ));
+    if let Some(ft) = footer {
+        kdr.push_str(&format!(
+            "    text \"{}\" size=14 font=mono color=$muted\n",
+            esc(ft)
+        ));
+    }
+    kdr.push_str("  }\n\n");
+
+    // Main body: Title + Subtitle on left, optional QR code on right
+    kdr.push_str("  row gap=36 align=center grow=1 {\n");
+    kdr.push_str("    col gap=16 grow=1 justify=center {\n");
+    let title_sz = if title.chars().count() > 42 {
+        44
+    } else if title.chars().count() > 26 {
+        52
+    } else {
+        60
+    };
+    kdr.push_str(&format!(
+        "      text \"{}\" size={title_sz} weight=700 leading=1.1\n",
+        esc(title)
+    ));
+    if let Some(sub) = subtitle {
+        kdr.push_str(&format!(
+            "      text \"{}\" size=20 color=$muted leading=1.45\n",
+            esc(sub)
+        ));
+    }
+    kdr.push_str("    }\n");
+    if let Some(url) = qr {
+        kdr.push_str(&format!(
+            "    qr \"{}\" size=142 shadow=lg label=\"Scan to open\"\n",
+            esc(url)
+        ));
+    }
+    kdr.push_str("  }\n\n");
+
+    // Optional stats strip across bottom
+    if !stats.is_empty() {
+        let cols = stats.len().clamp(1, 4);
+        kdr.push_str(&format!("  grid cols={cols} gap=16 {{\n"));
+        for item in stats.iter().take(4) {
+            let (lbl, val) = if let Some((a, b)) = item.split_once('=') {
+                (a.trim(), b.trim())
+            } else if let Some((a, b)) = item.split_once(':') {
+                (a.trim(), b.trim())
+            } else {
+                ("Metric", item.trim())
+            };
+            kdr.push_str(&format!(
+                "    stat label=\"{}\" value=\"{}\" shadow=sm\n",
+                esc(lbl),
+                esc(val)
+            ));
+        }
+        kdr.push_str("  }\n");
+    }
+
+    kdr.push_str("}\n");
+    kdr
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -551,6 +730,7 @@ fn run_render_pipeline(
     html: Option<PathBuf>,
     tsx: Option<PathBuf>,
     tokens: Option<PathBuf>,
+    css_tokens: Option<PathBuf>,
     scale: f32,
     theme: Option<String>,
     fix: bool,
@@ -623,6 +803,11 @@ fn run_render_pipeline(
     if let Some(ref p) = tokens {
         let tok = serde_json::to_string_pretty(&export_w3c_tokens(&doc))?;
         write_file(p, tok.as_bytes())?;
+        outputs.push(p.display().to_string());
+    }
+    if let Some(ref p) = css_tokens {
+        let css = export_css_tokens(&doc);
+        write_file(p, css.as_bytes())?;
         outputs.push(p.display().to_string());
     }
 

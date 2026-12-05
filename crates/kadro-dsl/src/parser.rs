@@ -529,6 +529,9 @@ impl Parser {
                     self.skip_newlines();
                     while !matches!(self.peek().kind, TokenKind::RParen | TokenKind::Eof) {
                         self.skip_newlines();
+                        if matches!(self.peek().kind, TokenKind::RParen | TokenKind::Eof) {
+                            break;
+                        }
                         args.push(self.parse_expr()?);
                         self.skip_newlines();
                         if matches!(self.peek().kind, TokenKind::Comma) {
@@ -554,6 +557,9 @@ impl Parser {
                 self.skip_newlines();
                 while !matches!(self.peek().kind, TokenKind::RBracket | TokenKind::Eof) {
                     self.skip_newlines();
+                    if matches!(self.peek().kind, TokenKind::RBracket | TokenKind::Eof) {
+                        break;
+                    }
                     items.push(self.parse_expr()?);
                     self.skip_newlines();
                     if matches!(self.peek().kind, TokenKind::Comma) {
@@ -571,6 +577,9 @@ impl Parser {
                 self.skip_newlines();
                 while !matches!(self.peek().kind, TokenKind::RBrace | TokenKind::Eof) {
                     self.skip_newlines();
+                    if matches!(self.peek().kind, TokenKind::RBrace | TokenKind::Eof) {
+                        break;
+                    }
                     let key_tok = self.advance();
                     let key = match key_tok.kind {
                         TokenKind::Ident(s) | TokenKind::String(s) => s,

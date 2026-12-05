@@ -84,3 +84,29 @@ fn obstacle_avoiding_orthogonal_router_bypasses_middle_card() {
         rc.colliding_nodes
     );
 }
+
+#[test]
+fn fork_connector_labels_never_overlap() {
+    let src = r#"
+        artboard "Fork" 1200x600 pad=40 {
+            row gap=120 grow=1 align=center justify=center {
+                card #src pad=20 w=180 { text "Linting" size=16 }
+                col gap=36 {
+                    card #top pad=20 w=180 { text "AutoFixing" size=16 }
+                    card #bot pad=20 w=180 { text "Exporting" size=16 }
+                }
+            }
+            connect #src -> #top label="errors found" style=orthogonal
+            connect #src -> #bot label="0 errors" style=orthogonal
+        }
+    "#;
+    let doc = parse_kdr(src).unwrap();
+    let layout = solve_document(&doc).unwrap();
+    let p0 = layout.artboards[0].connectors[0].label_pos.unwrap();
+    let p1 = layout.artboards[0].connectors[1].label_pos.unwrap();
+    let dist = (p0.0 - p1.0).hypot(p0.1 - p1.1);
+    assert!(
+        dist >= 24.0,
+        "Forked connector labels overlapped: p0={p0:?}, p1={p1:?}, dist={dist}"
+    );
+}

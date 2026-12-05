@@ -25,8 +25,8 @@ node-ref    ::= "#" ident | ident
 node-stmt   ::= node-tag (ws "#" ident)? (ws pos-arg)* (ws prop)* (ws block)? nl?
 node-tag    ::= "row" | "col" | "grid" | "stack" | "card" | "frame" | "spacer" | "divider"
               | "text" | "h1" | "h2" | "h3" | "badge" | "kbd" | "icon" | "avatar" | "progress"
-              | "code" | "window" | "table" | "chart" | "rect" | "circle" | "ellipse"
-              | "polygon" | "star" | "line" | "path" | "image" | "slot"
+              | "code" | "window" | "table" | "chart" | "qr" | "callout" | "timeline" | "tree" | "stat"
+              | "rect" | "circle" | "ellipse" | "polygon" | "star" | "line" | "path" | "image" | "slot"
 
 block       ::= "{" ws (stmt ws)* "}"
 pos-arg     ::= string | number | var
