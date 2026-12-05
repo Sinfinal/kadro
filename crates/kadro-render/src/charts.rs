@@ -12,6 +12,16 @@ pub fn render_chart_svg(
     id_prefix: &str,
     defs: &mut String,
 ) -> String {
+    // Sanitize any NaN / ±Inf values up front so emitted SVG never contains invalid coordinates.
+    let mut clean_spec = spec.clone();
+    for s in &mut clean_spec.series {
+        for v in &mut s.values {
+            if !v.is_finite() {
+                *v = 0.0;
+            }
+        }
+    }
+    let spec = &clean_spec;
     let mut out = String::new();
     let palette: Vec<Color> = if !spec.colors.is_empty() {
         spec.colors.clone()

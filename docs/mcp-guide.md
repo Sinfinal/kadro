@@ -30,12 +30,19 @@ args = ["mcp"]
 }
 ```
 
+### Streamable HTTP MCP Transport (Remote / Multi-Client Agents)
+```bash
+kadro mcp --http 127.0.0.1:7755
+# POST http://127.0.0.1:7755/mcp   (single or batch JSON-RPC 2.0 + CORS)
+# GET  http://127.0.0.1:7755/health
+```
+
 ---
 
 ## The 5 Fused Tools
 
 ### 1. `render`
-Evaluate `.kdr`, JSON, YAML, or Mermaid source (or an existing named `session`), optionally run `--fix` auto-repair, export any combination of `{svg, png, pdf, html, tsx, tokens}` in a single turn, and optionally return an inline base64 PNG image (`preview_png: true`).
+Evaluate `.kdr`, JSON, YAML, or Mermaid source (or an existing named `session`), optionally run `--fix` auto-repair, export any combination of `{svg, png, pdf, html, tsx, tokens, css_tokens}` in a single turn, and optionally return an inline base64 PNG image (`preview_png: true`).
 
 ```json
 {

@@ -2,6 +2,17 @@
 
 All notable changes to **Kadro** will be documented in this file.
 
+## [1.3.0] - 2026-12-06
+
+### Added
+- **Streamable HTTP MCP Transport (`kadro mcp --http 127.0.0.1:7755`)**: Zero-new-dependency JSON-RPC 2.0 HTTP endpoint (`POST /mcp` single + batch requests, `GET /health`, CORS preflight) alongside stdio MCP, plus `out.css_tokens` export inside `render`.
+- **First-Class CJK Typography & Kinsoku Shori Wrapping**: Upgraded font fallback stacks with `'PingFang SC'`, `'Microsoft YaHei'`, `'Noto Sans CJK SC'`, and `'Hiragino Sans'`, implemented CJK forbidden line-start punctuation binding (`，`, `。`, `、`, `；`, `：`, etc.), and added a bilingual Chinese showcase (`examples/zh-cn-architecture.kdr` / `assets/showcase/zh-cn-architecture.png`).
+- **Comprehensive Hardening Test Suite (57 workspace tests)**:
+  - Adversarial DSL parser tests + 300-iteration deterministic mutation fuzzer confirming zero panics.
+  - 300-node CSS Grid stress benchmark, CJK kinsoku wrapping tests, self-loop & 7-arrowhead connector routing tests.
+  - Automated verification of all 12 visual lint rules, all 15 built-in templates, and WCAG contrast convergence across 12 themes × 10 adversarial colors.
+  - Chart NaN/Inf sanitization hardening, XML/XSS escaping audit across all widgets, CJK PNG rendering verification, MCP multi-session isolation & HTTP batch tests, and CLI strict-failure/batch tests.
+
 ## [1.2.0] - 2026-12-06
 
 ### Added

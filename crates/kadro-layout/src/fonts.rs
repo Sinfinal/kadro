@@ -26,9 +26,13 @@ pub fn embedded_font_blobs() -> &'static [&'static [u8]] {
 
 pub fn css_font_family(family: FontFamily) -> &'static str {
     match family {
-        FontFamily::Sans => "'IBM Plex Sans', 'Segoe UI', system-ui, sans-serif",
-        FontFamily::Mono => "'JetBrains Mono', 'Cascadia Mono', Consolas, monospace",
-        FontFamily::Serif => "Georgia, 'IBM Plex Sans', serif",
+        FontFamily::Sans => {
+            "'IBM Plex Sans', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Hiragino Sans', 'Segoe UI', system-ui, sans-serif"
+        }
+        FontFamily::Mono => {
+            "'JetBrains Mono', 'Cascadia Mono', 'PingFang SC', 'Microsoft YaHei', Consolas, monospace"
+        }
+        FontFamily::Serif => "Georgia, 'IBM Plex Sans', 'Songti SC', 'SimSun', serif",
     }
 }
 
@@ -314,11 +318,42 @@ pub fn wrap_text(
     }
 }
 
+fn is_cjk_no_line_start(ch: char) -> bool {
+    matches!(
+        ch,
+        '，' | '。'
+            | '、'
+            | '；'
+            | '：'
+            | '！'
+            | '？'
+            | '）'
+            | '》'
+            | '】'
+            | '」'
+            | '』'
+            | '”'
+            | '’'
+            | '·'
+    )
+}
+
 fn split_wrap_tokens(s: &str) -> Vec<String> {
-    let mut tokens = Vec::new();
+    let mut tokens: Vec<String> = Vec::new();
     let mut buf = String::new();
     for ch in s.chars() {
-        if is_cjk_or_wide(ch) {
+        if is_cjk_no_line_start(ch) {
+            // CJK kinsoku shori: attach closing/separator punctuation to the preceding token
+            // so lines never start with a dangling `、` or `，`.
+            if !buf.is_empty() {
+                buf.push(ch);
+                tokens.push(std::mem::take(&mut buf));
+            } else if let Some(prev) = tokens.last_mut() {
+                prev.push(ch);
+            } else {
+                tokens.push(ch.to_string());
+            }
+        } else if is_cjk_or_wide(ch) {
             if !buf.is_empty() {
                 tokens.push(std::mem::take(&mut buf));
             }

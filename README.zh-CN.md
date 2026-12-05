@@ -44,6 +44,11 @@ AI 编程助手（Claude Code、Codex、OpenCode、Cursor、Antigravity、Gemini
 
 ## 视觉效果一览
 
+<p align="center">
+  <img src="assets/showcase/zh-cn-architecture.png" alt="Kadro 中文与中英文混排架构图实拍" width="100%" />
+  <br/><sub><b>原生中文 / CJK 混排渲染</b> —— 自动按需回退系统 CJK 字体、遵循中文避头标点换行（Kinsoku Shori）、KPI 折线卡片与可扫描矢量二维码</sub>
+</p>
+
 <table>
   <tr>
     <td width="50%"><img src="assets/showcase/architecture.png" alt="系统架构图" /><br/><sub><b>系统架构图</b> —— 自动避障正交路由与悬浮标签</sub></td>
@@ -52,6 +57,10 @@ AI 编程助手（Claude Code、Codex、OpenCode、Cursor、Antigravity、Gemini
   <tr>
     <td width="50%"><img src="assets/showcase/dashboard.png" alt="数据监控面板" /><br/><sub><b>SaaS 可观测仪表盘</b> —— KPI 卡片、面积趋势图、环形图与表格</sub></td>
     <td width="50%"><img src="assets/showcase/chart-gallery.png" alt="8 种纯矢量图表" /><br/><sub><b>8 种纯矢量图表</b> —— 零 Chrome/Matplotlib 直出 SVG/PNG/PDF</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="assets/showcase/roadmap-timeline.png" alt="产品路线图与二维码" /><br/><sub><b>路线图、KPI 卡片与矢量二维码</b> —— <code>timeline</code> + <code>stat</code> + <code>callout</code> + 纯 Rust <code>qr</code></sub></td>
+    <td width="50%"><img src="assets/showcase/repo-overview.png" alt="仓库目录树与提示框" /><br/><sub><b>开发者目录树</b> —— 自动引导线、对齐注释与 GitHub 风格提示框</sub></td>
   </tr>
   <tr>
     <td width="50%"><img src="assets/showcase/sketch-whiteboard.png" alt="手绘白板模式" /><br/><sub><b>Excalidraw 手绘白板模式</b> —— 确定性随机种子双线手绘笔触</sub></td>

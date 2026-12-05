@@ -1,0 +1,50 @@
+theme "obsidian"
+
+artboard "Kadro 智能体设计引擎架构" size=1280x740 pad=44 gap=22 backdrop=dots {
+  row justify=between align=center {
+    col gap=6 {
+      badge "纯 RUST • 零浏览器依赖" icon="sparkles" color=#a5b4fc
+      text "Kadro — 面向 AI 智能体的无头矢量设计引擎" size=32 weight=700
+    }
+    qr "https://sinfinal.github.io/kadro/" size=88 label="在线 WASM 演练场"
+  }
+
+  row gap=64 align=stretch grow=1 {
+    card #agent pad=18 gap=8 grow=1 border=#818cf8 accent_bar=#818cf8 shadow=md {
+      badge "输入层" icon="bot" color=#a5b4fc
+      text "AI 编程智能体" size=17 weight=700
+      text "Claude Code、Codex、Cursor 与 Antigravity 通过 CLI 或 5 工具 MCP 调用" size=12.5 color=#94a3b8 leading=1.45
+    }
+
+    card #layout pad=18 gap=8 grow=1 border=#38bdf8 accent_bar=#38bdf8 shadow=md {
+      badge "布局内核" icon="layout" color=#38bdf8
+      text "Taffy 布局 + 路由" size=17 weight=700
+      text "精确 TTF 字体度量与中英文智能换行，正交连线自动避让卡片与防重叠标签" size=12.5 color=#94a3b8 leading=1.45
+    }
+
+    card #lint pad=18 gap=8 grow=1 border=#34d399 accent_bar=#34d399 shadow=md {
+      badge "视觉质检" icon="shield-check" color=#34d399
+      text "12 项规则 + 自动修复" size=17 weight=700
+      text "WCAG 2.1 AA 对比度二分求解、零文字溢出、零重叠，毫秒级确定性修复" size=12.5 color=#94a3b8 leading=1.45
+    }
+
+    card #export pad=18 gap=8 grow=1 border=#fbbf24 accent_bar=#fbbf24 shadow=md {
+      badge "多格式输出" icon="layers" color=#fbbf24
+      text "SVG / PNG / PDF / TSX" size=17 weight=700
+      text "同步导出 Retina 高清图、多页矢量 PDF、React+Tailwind 组件与设计令牌" size=12.5 color=#94a3b8 leading=1.45
+    }
+  }
+
+  grid cols=4 gap=16 {
+    stat label="布局与质检耗时" value="< 3 ms" delta="零 ML 权重" trend=[131, 48, 16, 4, 2.5] color=#34d399 shadow=sm
+    stat label="单二进制体积" value="8.0 MB" delta="无 Chromium" trend=[480, 120, 32, 8] color=#818cf8 shadow=sm
+    stat label="MCP Schema 开销" value="< 950 tok" delta="5 融合工具" trend=[4200, 2400, 1400, 920] color=#38bdf8 shadow=sm
+    stat label="浏览器在线运行" value="WASM" delta="10.5 ms" trend=[120, 45, 18, 10.5] color=#fbbf24 shadow=sm
+  }
+
+  callout type=tip title="中英文混排与跨平台确定性" text="内置 IBM Plex Sans 与 JetBrains Mono 开源字体保障西文像素级一致；遇到中文/日文/韩文时自动按需启用系统字体回退并遵循中文避头标点规则精准换行。"
+
+  connect #agent -> #layout label="DSL" style=orthogonal color=#818cf8
+  connect #layout -> #lint label="几何" style=orthogonal color=#38bdf8
+  connect #lint -> #export label="通过" style=orthogonal color=#34d399
+}

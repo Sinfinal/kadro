@@ -109,3 +109,92 @@ fn mcp_schema_stays_under_token_budget_and_handles_full_lifecycle() {
             .contains("shield-check")
     );
 }
+
+#[test]
+fn mcp_http_transport_batch_errors_and_session_isolation() {
+    let mut srv = McpServer::new();
+
+    // Parse error returns HTTP 400 + JSON-RPC -32700
+    let (status, body) = srv.handle_http_post("{not valid json");
+    assert_eq!(status, 400);
+    assert!(body.contains("-32700"));
+
+    // Notification returns 202 empty body
+    let (status, body) =
+        srv.handle_http_post(r#"{"jsonrpc":"2.0","method":"notifications/initialized"}"#);
+    assert_eq!(status, 202);
+    assert!(body.is_empty());
+
+    // Batch request: initialize + ping + unknown method
+    let batch = json!([
+        { "jsonrpc": "2.0", "id": 1, "method": "initialize" },
+        { "jsonrpc": "2.0", "id": 2, "method": "ping" },
+        { "jsonrpc": "2.0", "id": 3, "method": "no/such/method" }
+    ])
+    .to_string();
+    let (status, body) = srv.handle_http_post(&batch);
+    assert_eq!(status, 200);
+    let arr: serde_json::Value = serde_json::from_str(&body).unwrap();
+    let items = arr.as_array().unwrap();
+    assert_eq!(items.len(), 3);
+    assert_eq!(items[0]["result"]["serverInfo"]["name"], "kadro");
+    assert_eq!(items[2]["error"]["code"], -32601);
+
+    // Multi-session isolation: session A and session B stay independent
+    srv.handle_request(&json!({
+        "jsonrpc":"2.0","id":10,"method":"tools/call",
+        "params":{"name":"render","arguments":{"session":"alpha","source":"theme \"obsidian\"\nartboard \"A\" 400x200 { text #t \"Alpha\" }"}}
+    }));
+    srv.handle_request(&json!({
+        "jsonrpc":"2.0","id":11,"method":"tools/call",
+        "params":{"name":"render","arguments":{"session":"beta","source":"theme \"paper\"\nartboard \"B\" 400x200 { text #t \"Beta\" }"}}
+    }));
+    srv.handle_request(&json!({
+        "jsonrpc":"2.0","id":12,"method":"tools/call",
+        "params":{"name":"patch","arguments":{"session":"alpha","op":"set_theme","value":"nord"}}
+    }));
+
+    let insp_a = srv
+        .handle_request(&json!({
+            "jsonrpc":"2.0","id":13,"method":"tools/call",
+            "params":{"name":"inspect","arguments":{"session":"alpha"}}
+        }))
+        .unwrap();
+    let insp_b = srv
+        .handle_request(&json!({
+            "jsonrpc":"2.0","id":14,"method":"tools/call",
+            "params":{"name":"inspect","arguments":{"session":"beta"}}
+        }))
+        .unwrap();
+    assert!(
+        insp_a["result"]["content"][0]["text"]
+            .as_str()
+            .unwrap()
+            .contains("\"nord\"")
+    );
+    assert!(
+        insp_b["result"]["content"][0]["text"]
+            .as_str()
+            .unwrap()
+            .contains("\"paper\"")
+    );
+
+    // Export css_tokens via MCP render out.css_tokens
+    let css_path =
+        std::env::temp_dir().join(format!("kadro_mcp_tokens_{}.css", std::process::id()));
+    let res = srv
+        .handle_request(&json!({
+            "jsonrpc":"2.0","id":15,"method":"tools/call",
+            "params":{"name":"render","arguments":{"session":"alpha","out":{"css_tokens": css_path.to_str().unwrap()}}}
+        }))
+        .unwrap();
+    assert!(
+        res["result"]["content"][0]["text"]
+            .as_str()
+            .unwrap()
+            .contains("css_tokens:")
+    );
+    let css = std::fs::read_to_string(&css_path).unwrap();
+    assert!(css.contains("--kadro-accent:") && css.contains("@theme"));
+    let _ = std::fs::remove_file(&css_path);
+}

@@ -1929,8 +1929,10 @@ impl<'a> SvgEmitter<'a> {
             escape_xml(value)
         ));
 
-        // Optional inline trend sparkline along the bottom
-        if trend.len() >= 2 {
+        // Optional inline trend sparkline along the bottom (sanitize non-finite numbers)
+        let clean_trend: Vec<f64> = trend.iter().copied().filter(|v| v.is_finite()).collect();
+        if clean_trend.len() >= 2 {
+            let trend = &clean_trend;
             let sx = r.x + 16.0;
             let sw = (r.w - 32.0).max(40.0);
             let sy = r.y + 82.0;

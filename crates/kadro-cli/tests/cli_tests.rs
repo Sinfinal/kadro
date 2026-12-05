@@ -207,3 +207,80 @@ fn cli_og_and_css_tokens_and_mermaid_import() {
 
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+#[test]
+fn cli_strict_lint_failure_diff_threshold_failure_and_batch() {
+    let dir = std::env::temp_dir().join(format!("kadro_cli_v13_{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    let in_dir = dir.join("in");
+    let out_dir = dir.join("out");
+    std::fs::create_dir_all(&in_dir).unwrap();
+
+    // 1. Intentionally broken contrast scene must fail `lint --strict` with non-zero exit
+    let broken = dir.join("broken.kdr");
+    std::fs::write(
+        &broken,
+        "theme \"obsidian\"\nartboard \"Bad\" 500x200 pad=24 { card { text \"Unreadable\" size=14 color=#161b2a } }",
+    )
+    .unwrap();
+    let bad_st = kadro_bin()
+        .args(["lint", broken.to_str().unwrap(), "--strict"])
+        .status()
+        .unwrap();
+    assert!(
+        !bad_st.success(),
+        "`lint --strict` should exit non-zero on contrast error"
+    );
+
+    // With --fix --strict it must succeed
+    let fixed_st = kadro_bin()
+        .args(["lint", broken.to_str().unwrap(), "--fix", "--strict"])
+        .status()
+        .unwrap();
+    assert!(
+        fixed_st.success(),
+        "`lint --fix --strict` should repair contrast error"
+    );
+
+    // 2. Visually distinct scenes must fail `diff --threshold 0.999`
+    let s1 = in_dir.join("scene1.kdr");
+    let s2 = in_dir.join("scene2.kdr");
+    std::fs::write(
+        &s1,
+        "theme \"obsidian\"\nartboard \"S\" 400x200 pad=24 { text \"Alpha\" size=32 }",
+    )
+    .unwrap();
+    std::fs::write(&s2, "theme \"paper\"\nartboard \"S\" 400x200 pad=24 { text \"Beta Completely Different\" size=32 }").unwrap();
+    let diff_fail = kadro_bin()
+        .args([
+            "diff",
+            s1.to_str().unwrap(),
+            s2.to_str().unwrap(),
+            "--threshold",
+            "0.999",
+        ])
+        .status()
+        .unwrap();
+    assert!(
+        !diff_fail.success(),
+        "`diff --threshold 0.999` should fail on distinct themes"
+    );
+
+    // 3. `batch` renders all scenes in directory
+    let batch_st = kadro_bin()
+        .args([
+            "batch",
+            in_dir.to_str().unwrap(),
+            "--out-dir",
+            out_dir.to_str().unwrap(),
+            "--svg",
+            "--fix",
+            "--strict",
+        ])
+        .status()
+        .unwrap();
+    assert!(batch_st.success());
+    assert!(out_dir.join("scene1.svg").exists() && out_dir.join("scene2.svg").exists());
+
+    let _ = std::fs::remove_dir_all(&dir);
+}

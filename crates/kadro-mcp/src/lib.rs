@@ -7,7 +7,8 @@ use base64::Engine;
 use kadro_core::*;
 use kadro_dsl::{KADRO_DSL_SPEC, KADRO_GBNF, parse_auto};
 use kadro_export::{
-    build_inspect_report, export_react_tsx, export_standalone_html, export_w3c_tokens,
+    build_inspect_report, export_css_tokens, export_react_tsx, export_standalone_html,
+    export_w3c_tokens,
 };
 use kadro_layout::solve_document;
 use kadro_lint::{lint_and_fix, lint_layout};
@@ -71,6 +72,128 @@ impl McpServer {
             }
         }
         Ok(())
+    }
+
+    /// Run a Streamable HTTP JSON-RPC 2.0 MCP server (single + batch requests + `/health` + CORS).
+    pub fn run_http(&mut self, addr: &str) -> Result<()> {
+        let server = tiny_http::Server::http(addr)
+            .map_err(|e| KadroError::Other(format!("Failed to bind MCP HTTP at {addr}: {e}")))?;
+        eprintln!("Kadro MCP Streamable HTTP server listening on http://{addr}/mcp");
+        eprintln!("Health endpoint: http://{addr}/health");
+        for mut req in server.incoming_requests() {
+            let method = req.method().clone();
+            let url = req.url().to_string();
+            let cors_origin =
+                tiny_http::Header::from_bytes("Access-Control-Allow-Origin", "*").unwrap();
+            let cors_methods =
+                tiny_http::Header::from_bytes("Access-Control-Allow-Methods", "POST, GET, OPTIONS")
+                    .unwrap();
+            let cors_headers = tiny_http::Header::from_bytes(
+                "Access-Control-Allow-Headers",
+                "Content-Type, Accept, Mcp-Session-Id",
+            )
+            .unwrap();
+
+            if method == tiny_http::Method::Options {
+                let resp = tiny_http::Response::from_string("")
+                    .with_status_code(204)
+                    .with_header(cors_origin)
+                    .with_header(cors_methods)
+                    .with_header(cors_headers);
+                let _ = req.respond(resp);
+                continue;
+            }
+
+            if method == tiny_http::Method::Get && (url == "/health" || url == "/") {
+                let payload = json!({
+                    "ok": true,
+                    "server": "kadro",
+                    "version": env!("CARGO_PKG_VERSION"),
+                    "transport": "streamable-http",
+                    "tools": 5
+                })
+                .to_string();
+                let resp = tiny_http::Response::from_string(payload)
+                    .with_header(
+                        tiny_http::Header::from_bytes("Content-Type", "application/json").unwrap(),
+                    )
+                    .with_header(cors_origin);
+                let _ = req.respond(resp);
+                continue;
+            }
+
+            if method == tiny_http::Method::Post && (url == "/mcp" || url == "/") {
+                let mut body = String::new();
+                let _ = req.as_reader().read_to_string(&mut body);
+                let (status, resp_body) = self.handle_http_post(&body);
+                let resp = tiny_http::Response::from_string(resp_body)
+                    .with_status_code(status)
+                    .with_header(
+                        tiny_http::Header::from_bytes("Content-Type", "application/json").unwrap(),
+                    )
+                    .with_header(cors_origin)
+                    .with_header(cors_methods)
+                    .with_header(cors_headers);
+                let _ = req.respond(resp);
+                continue;
+            }
+
+            let resp = tiny_http::Response::from_string(
+                json!({ "error": "Not found; POST JSON-RPC 2.0 to /mcp" }).to_string(),
+            )
+            .with_status_code(404)
+            .with_header(
+                tiny_http::Header::from_bytes("Content-Type", "application/json").unwrap(),
+            );
+            let _ = req.respond(resp);
+        }
+        Ok(())
+    }
+
+    /// Process a raw HTTP POST JSON-RPC 2.0 body (single object or batch array) for Streamable HTTP MCP.
+    pub fn handle_http_post(&mut self, body: &str) -> (u16, String) {
+        let parsed: Value = match serde_json::from_str(body) {
+            Ok(v) => v,
+            Err(_) => {
+                return (
+                    400,
+                    json!({
+                        "jsonrpc": "2.0",
+                        "id": Value::Null,
+                        "error": { "code": -32700, "message": "Parse error" }
+                    })
+                    .to_string(),
+                );
+            }
+        };
+        match parsed {
+            Value::Array(items) => {
+                let mut responses = Vec::new();
+                for item in &items {
+                    if let Some(r) = self.handle_request(item) {
+                        responses.push(r);
+                    }
+                }
+                if responses.is_empty() {
+                    (202, String::new())
+                } else {
+                    (200, Value::Array(responses).to_string())
+                }
+            }
+            obj @ Value::Object(_) => match self.handle_request(&obj) {
+                Some(r) => (200, r.to_string()),
+                None => (202, String::new()),
+            },
+            _ => (
+                400,
+                json!({
+                    "jsonrpc": "2.0",
+                    "id": Value::Null,
+                    "error": { "code": -32600, "message": "Invalid Request" }
+                })
+                .to_string(),
+            ),
+        }
     }
 
     /// Handle a single JSON-RPC request (also directly unit-testable without stdio pipes!).
@@ -146,7 +269,8 @@ impl McpServer {
                                 "pdf": { "type": "string" },
                                 "html": { "type": "string" },
                                 "tsx": { "type": "string" },
-                                "tokens": { "type": "string" }
+                                "tokens": { "type": "string" },
+                                "css_tokens": { "type": "string" }
                             }
                         }
                     }
@@ -373,6 +497,11 @@ impl McpServer {
                 let tok = serde_json::to_string_pretty(&export_w3c_tokens(&doc))?;
                 write_with_parents(Path::new(p), tok.as_bytes())?;
                 written.push(format!("tokens:{p}"));
+            }
+            if let Some(p) = out_obj.get("css_tokens").and_then(Value::as_str) {
+                let css = export_css_tokens(&doc);
+                write_with_parents(Path::new(p), css.as_bytes())?;
+                written.push(format!("css_tokens:{p}"));
             }
         }
 

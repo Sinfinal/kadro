@@ -135,8 +135,12 @@ enum Commands {
         #[arg(long, default_value_t = 7744)]
         port: u16,
     },
-    /// Start ultra-lean 5-tool MCP server over stdio (for Claude Code, Codex, Cursor, OpenCode, Antigravity).
-    Mcp,
+    /// Start ultra-lean 5-tool MCP server over stdio or Streamable HTTP (for Claude Code, Codex, Cursor, OpenCode, Antigravity).
+    Mcp {
+        /// Optional bind address for Streamable HTTP MCP transport (e.g. `127.0.0.1:7755`). Uses stdio if omitted.
+        #[arg(long)]
+        http: Option<String>,
+    },
     /// Import a Mermaid flowchart (.mmd) into clean Kadro DSL (.kdr).
     Import {
         input: PathBuf,
@@ -451,9 +455,13 @@ fn run(cli: Cli) -> Result<ExitCode> {
             kadro_studio::run_studio(file, port)?;
             Ok(ExitCode::SUCCESS)
         }
-        Commands::Mcp => {
+        Commands::Mcp { http } => {
             let mut server = McpServer::new();
-            server.run_stdio()?;
+            if let Some(addr) = http {
+                server.run_http(&addr)?;
+            } else {
+                server.run_stdio()?;
+            }
             Ok(ExitCode::SUCCESS)
         }
         Commands::Import {
