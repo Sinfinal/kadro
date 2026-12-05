@@ -1,0 +1,23 @@
+# Kadro
+> Pure-Rust headless Figma, auto-layout, diagram, chart, deterministic visual-lint, and multi-format export engine built for AI agents.
+
+## Capabilities
+- Single pure-Rust binary (zero Chromium, zero Figma Desktop, zero API keys)
+- Declarative `.kdr` DSL + JSON + YAML + Mermaid flowchart import
+- Real CSS Flexbox & CSS Grid auto-layout (`taffy`) + embedded OFL font metrics (`IBM Plex Sans` + `JetBrains Mono`)
+- Obstacle-avoiding orthogonal/curved/sketch diagram connectors with arrowheads & ERD crow's feet
+- 8 built-in pure-vector chart types: `bar`, `hbar`, `line`, `area`, `donut`, `spark`, `radar`, `heatmap`
+- Built-in syntax highlighter (Rust, TS/JS, Python, Go, Bash, SQL, KDR, diff) & device frames (`mac`, `terminal`, `browser`, `phone`)
+- 12 deterministic visual lint rules + multi-pass `--fix` auto-fixer (WCAG 2.1 contrast, overflow, overlap, clipping, arrow collision, cramped padding)
+- Exports: SVG 1.1, Retina PNG (1x/2x/3x), multi-page Vector PDF, React+Tailwind TSX, standalone HTML, W3C Design Tokens JSON
+- 5-tool JSON-RPC 2.0 MCP server (`kadro mcp`, <950 schema tokens) with stateful undo/redo/snapshot patching & SSIM visual diff
+- Embedded Live Studio (`kadro serve`)
+
+## Key Docs
+- README: README.md
+- Agent Skill: SKILL.md
+- Agent Setup Runbook: docs/agent-setup.md
+- DSL Reference: docs/dsl-reference.md
+- Lint Rules: docs/lint-rules.md
+- MCP Guide: docs/mcp-guide.md
+- GBNF Grammar: grammar/kadro.gbnf

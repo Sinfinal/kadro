@@ -1,0 +1,87 @@
+// Sequence / Protocol Interaction Flow Diagram
+theme "linear"
+
+artboard "MCP Sequence" size=1280x680 pad=42 gap=24 backdrop=dots {
+  row justify=between align=center {
+    col gap=4 {
+      text "Kadro MCP Multi-Turn Session Lifecycle" size=28 weight=700
+      text "Stateful patching, deterministic lint auto-fix, and SSIM verification under 950 schema tokens" size=14 color=#8a8f98
+    }
+    badge "JSON-RPC 2.0 • stdio" icon="plug" fill=alpha(#6e75f0, 0.2) color=#a5b4fc
+  }
+
+  row gap=64 grow=1 align=stretch {
+    col gap=20 grow=1 {
+      card #agent_1 pad=16 gap=6 border=#6e75f0 accent_bar=#6e75f0 {
+        row gap=8 align=center {
+          icon "bot" size=18 color=#a5b4fc
+          text "Coding Agent" size=16 weight=700
+        }
+        text "Claude Code / Codex / Cursor" size=12.5 color=#94a3b8
+      }
+      card #agent_2 pad=16 gap=6 border=#6e75f0 {
+        text "Turn 1: render(source, auto_fix=true)" size=13 font=mono color=#c7d2fe
+        text "Sends ~220 tok .kdr scene" size=12 color=#8a8f98
+      }
+      card #agent_3 pad=16 gap=6 border=#6e75f0 {
+        text "Turn 2: patch(op='set_theme')" size=13 font=mono color=#c7d2fe
+        text "Surgical mutation (no resend)" size=12 color=#8a8f98
+      }
+      card #agent_4 pad=16 gap=6 border=#26b57d {
+        text "Turn 3: diff(snapshot='v1')" size=13 font=mono color=#6ee7b7
+        text "Verifies SSIM & layout shift" size=12 color=#8a8f98
+      }
+    }
+
+    col gap=20 grow=1 {
+      card #mcp_1 pad=16 gap=6 border=#38bdf8 accent_bar=#38bdf8 {
+        row gap=8 align=center {
+          icon "cpu" size=18 color=#38bdf8
+          text "Kadro MCP Kernel" size=16 weight=700
+        }
+        text "Single Rust binary • 0 external deps" size=12.5 color=#94a3b8
+      }
+      card #mcp_2 pad=16 gap=6 border=#38bdf8 {
+        text "Taffy Layout + 12-Rule Auto-Fix" size=13 weight=600
+        text "Fixes contrast & clips in < 1 ms" size=12 color=#8a8f98
+      }
+      card #mcp_3 pad=16 gap=6 border=#38bdf8 {
+        text "Transactional Undo/Redo Store" size=13 weight=600
+        text "Snapshots & O(1) theme swap" size=12 color=#8a8f98
+      }
+      card #mcp_4 pad=16 gap=6 border=#26b57d {
+        text "SSIM Heatmap + Semantic Diff" size=13 weight=600
+        text "Returns Δx/Δy + base64 PNG" size=12 color=#8a8f98
+      }
+    }
+
+    col gap=20 grow=1 {
+      card #out_1 pad=16 gap=6 border=#26b57d accent_bar=#26b57d {
+        row gap=8 align=center {
+          icon "layers" size=18 color=#34d399
+          text "Verified Artifacts" size=16 weight=700
+        }
+        text "Production outputs written locally" size=12.5 color=#94a3b8
+      }
+      card #out_2 pad=16 gap=6 {
+        text "hero.svg + hero@2x.png" size=13 font=mono color=#6ee7b7
+        text "Clean SVG 1.1 & Retina PNG" size=12 color=#8a8f98
+      }
+      card #out_3 pad=16 gap=6 {
+        text "deck.pdf + Component.tsx" size=13 font=mono color=#fcd34d
+        text "Multi-page PDF & Tailwind TSX" size=12 color=#8a8f98
+      }
+      card #out_4 pad=16 gap=6 {
+        text "diff-heatmap.png (SSIM 0.994)" size=13 font=mono color=#f9a8d4
+        text "CI regression gate passed" size=12 color=#8a8f98
+      }
+    }
+  }
+
+  connect #agent_2 -> #mcp_2 label="eval" style=orthogonal color=#818cf8
+  connect #agent_3 -> #mcp_3 label="patch" style=orthogonal color=#a78bfa
+  connect #agent_4 -> #mcp_4 label="diff" style=orthogonal color=#34d399
+  connect #mcp_2 -> #out_2 label="write" style=orthogonal color=#38bdf8
+  connect #mcp_3 -> #out_3 label="export" style=orthogonal color=#f2ab41
+  connect #mcp_4 -> #out_4 label="report" style=orthogonal color=#f472b6
+}

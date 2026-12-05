@@ -1,0 +1,69 @@
+// Browser UI Wireframe & API Spec Card
+theme "glass"
+
+artboard "Browser Spec" size=1280x720 pad=42 gap=24 backdrop=radial_glow {
+  window style=browser title="Studio" url="https://studio.kadro.dev/projects/mcp-gateway" grow=1 shadow=xl {
+    row gap=20 pad=22 grow=1 {
+      col gap=12 w=240 {
+        text "ENDPOINTS" size=11 weight=700 color=#a5b4fc tracking=0.8
+        card pad=12 gap=4 border=#818cf8 {
+          row gap=8 align=center {
+            badge "POST" fill=alpha(#34d399, 0.2) color=#6ee7b7 size=10
+            text "/api/render" size=13 font=mono weight=600
+          }
+          text "Eval + lint + SVG/PNG" size=11.5 color=#cbd5e1
+        }
+        card pad=12 gap=4 {
+          row gap=8 align=center {
+            badge "POST" fill=alpha(#38bdf8, 0.2) color=#7dd3fc size=10
+            text "/api/export/pdf" size=13 font=mono weight=600
+          }
+          text "Multi-page vector PDF" size=11.5 color=#cbd5e1
+        }
+        card pad=12 gap=4 {
+          row gap=8 align=center {
+            badge "MCP" fill=alpha(#f472b6, 0.2) color=#f9a8d4 size=10
+            text "tools/call" size=13 font=mono weight=600
+          }
+          text "5 fused tools (<950 tok)" size=11.5 color=#cbd5e1
+        }
+      }
+
+      col gap=16 grow=1 {
+        row justify=between align=center {
+          col gap=4 {
+            text "POST /api/render" size=24 weight=700
+            text "Deterministic layout, visual linting, and multi-format rendering in <15ms." size=13.5 color=#cbd5e1
+          }
+          badge "200 OK • 8.9 ms" icon="check-circle" fill=alpha(#34d399, 0.18) color=#6ee7b7
+        }
+
+        code lang="json" title="Request Payload" line_numbers=true highlight="3,4" {
+          """
+          {
+            "source": "artboard \"Card\" 1200x630 { text \"Hi\" size=48 }",
+            "auto_fix": true,
+            "scale": 2,
+            "out": { "svg": "card.svg", "png": "card.png", "pdf": "card.pdf" }
+          }
+          """
+        }
+
+        row gap=14 {
+          card pad=14 gap=4 grow=1 {
+            text "Schema Budget" size=12 color=#a5b4fc
+            text "892 tokens" size=20 weight=700
+          }
+          card pad=14 gap=4 grow=1 {
+            text "Avg P95 Latency" size=12 color=#a5b4fc
+            text "11.4 ms" size=20 weight=700 color=#34d399
+          }
+          card pad=14 gap=4 grow=1 {
+            text "External Deps" size=12 color=#a5b4fc
+            text "0 (Pure Rust)" size=20 weight=700 color=#38bdf8
+          }
+        }
+      }
+    }
+  }
+}

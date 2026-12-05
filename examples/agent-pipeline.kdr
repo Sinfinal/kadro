@@ -1,0 +1,67 @@
+// Multi-Agent Pipeline + Charts Showcase
+theme "nord"
+
+artboard "Agent Pipeline" size=1280x720 pad=42 gap=22 backdrop=dots {
+  row justify=between align=center {
+    col gap=4 {
+      text "Autonomous Coding Agent Quality Pipeline" size=28 weight=700
+      text "Multi-stage deterministic verification with radar & sparkline telemetry" size=14 color=#9faec5
+    }
+    badge "Zero Hallucination Gate" icon="shield-check" fill=alpha(#a3be8c, 0.2) color=#a3be8c
+  }
+
+  row gap=22 align=center {
+    card #spec pad=16 gap=6 grow=1 border=#88c0d0 accent_bar=#88c0d0 {
+      row gap=8 align=center {
+        icon "file-text" size=18 color=#88c0d0
+        text "1. Spec / DSL" size=15 weight=700
+      }
+      text "Compact .kdr scene (~220 tok)" size=12 color=#d8dee9
+    }
+    card #layout pad=16 gap=6 grow=1 border=#81a1c1 accent_bar=#81a1c1 {
+      row gap=8 align=center {
+        icon "layout" size=18 color=#81a1c1
+        text "2. Taffy Solver" size=15 weight=700
+      }
+      text "Exact TTF glyph wrap & boxes" size=12 color=#d8dee9
+    }
+    card #lint pad=16 gap=6 grow=1 border=#ebcb8b accent_bar=#ebcb8b {
+      row gap=8 align=center {
+        icon "scan" size=18 color=#ebcb8b
+        text "3. 12-Rule Lint" size=15 weight=700
+      }
+      text "WCAG + overlap + clip auto-fix" size=12 color=#d8dee9
+    }
+    card #ship pad=16 gap=6 grow=1 border=#a3be8c accent_bar=#a3be8c {
+      row gap=8 align=center {
+        icon "rocket" size=18 color=#a3be8c
+        text "4. Multi-Export" size=15 weight=700
+      }
+      text "SVG / 2x PNG / PDF / TSX" size=12 color=#d8dee9
+    }
+  }
+
+  row gap=20 grow=1 {
+    card pad=20 gap=10 grow=1 {
+      text "Quality Dimensions (Radar)" size=16 weight=600
+      chart type=radar labels=["Speed","Tokens","Contrast","Layout","Offline","Exports"] series=[{name:"Kadro", values:[98,94,99,96,100,95], color:#88c0d0}, {name:"Browser", values:[22,45,60,92,40,70], color:#bf616a}]
+    }
+    card pad=20 gap=10 grow=1 {
+      text "Weekly Verification Pass Matrix (Heatmap)" size=16 weight=600
+      chart type=heatmap series=[{name:"Mon", values:[2,4,7,9,8,6,9]}, {name:"Tue", values:[3,6,8,9,10,8,7]}, {name:"Wed", values:[5,7,9,10,9,10,8]}, {name:"Thu", values:[4,8,9,8,10,9,10]}]
+    }
+    card pad=20 gap=12 w=280 {
+      text "Health Gauges" size=16 weight=600
+      row justify=around align=center grow=1 {
+        progress value=99 max=100 ring=true color=#a3be8c label="99%"
+        progress value=94 max=100 ring=true color=#88c0d0 label="94%"
+      }
+      text "Latency Trend (ms)" size=12 color=#d8dee9
+      chart type=spark values=[24, 19, 16, 14, 12, 11, 9.8, 9.2]
+    }
+  }
+
+  connect #spec -> #layout style=orthogonal color=#88c0d0
+  connect #layout -> #lint style=orthogonal color=#ebcb8b
+  connect #lint -> #ship style=orthogonal color=#a3be8c
+}

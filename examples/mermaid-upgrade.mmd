@@ -1,0 +1,8 @@
+flowchart LR
+    User[Developer / Agent] -->|Natural Prompt| Harness[Claude Code / Codex]
+    Harness -->|MCP tools/call| Kadro[Kadro Engine]
+    Kadro -->|Taffy + TTF| Layout[Layout Solver]
+    Layout -->|12 Rules| Lint[Visual Auto-Fix Gate]
+    Lint -->|Verified IR| SVG[SVG 1.1 / PNG 2x]
+    Lint -->|Multi-Page| PDF[Vector PDF Deck]
+    Lint -.->|SSIM Check| Diff[Visual Regression]

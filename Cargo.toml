@@ -1,0 +1,53 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/kadro-core",
+    "crates/kadro-dsl",
+    "crates/kadro-layout",
+    "crates/kadro-lint",
+    "crates/kadro-render",
+    "crates/kadro-export",
+    "crates/kadro-mcp",
+    "crates/kadro-studio",
+    "crates/kadro-cli",
+]
+
+[workspace.package]
+version = "1.0.0"
+edition = "2024"
+license = "MIT"
+repository = "https://github.com/Sinfinal/kadro"
+
+[workspace.dependencies]
+kadro-core = { path = "crates/kadro-core" }
+kadro-dsl = { path = "crates/kadro-dsl" }
+kadro-layout = { path = "crates/kadro-layout" }
+kadro-lint = { path = "crates/kadro-lint" }
+kadro-render = { path = "crates/kadro-render" }
+kadro-export = { path = "crates/kadro-export" }
+kadro-mcp = { path = "crates/kadro-mcp" }
+kadro-studio = { path = "crates/kadro-studio" }
+
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+serde_yaml_ng = "0.10"
+thiserror = "2.0"
+taffy = "0.16.1"
+ttf-parser = "0.25"
+usvg = { version = "0.45", default-features = false, features = ["text", "system-fonts"] }
+resvg = { version = "0.45", default-features = false, features = ["text", "system-fonts", "raster-images"] }
+tiny-skia = "0.11.4"
+fontdb = "0.23"
+svg2pdf = { version = "0.13.0", default-features = false, features = ["text", "image"] }
+pdf-writer = "0.12"
+png = "0.18"
+base64 = "0.22"
+clap = { version = "4.6", features = ["derive"] }
+tiny_http = "0.12"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+strip = "symbols"
+panic = "abort"

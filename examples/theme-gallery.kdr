@@ -1,0 +1,43 @@
+// All 12 Curated Themes Swatch Showcase
+theme "obsidian"
+
+component theme_tile($name, $mode, $bg, $surf, $border, $fg, $acc, $acc2) {
+  card pad=16 gap=10 fill=$bg border=$border radius=12 {
+    row justify=between align=center {
+      text $name size=16 weight=700 color=$fg
+      badge $mode fill=alpha($acc, 0.22) color=$acc size=10.5
+    }
+    card pad=10 gap=6 fill=$surf border=$border radius=8 {
+      row gap=8 align=center {
+        circle w=12 h=12 fill=$acc
+        circle w=12 h=12 fill=$acc2
+        text "Primary Surface" size=11.5 color=$fg
+      }
+    }
+  }
+}
+
+artboard "12 Built-In Themes" size=1280x760 pad=40 gap=20 backdrop=dots {
+  row justify=between align=center {
+    col gap=4 {
+      text "12 Handcrafted Design Themes" size=30 weight=700
+      text "Switch an entire diagram, deck, or UI spec with one line: theme \"blueprint\" or --theme sketch" size=14 color=#94a3b8
+    }
+    badge "kadro catalog themes" icon="palette" fill=alpha(#6366f1, 0.2) color=#a5b4fc
+  }
+
+  grid cols=4 gap=16 grow=1 {
+    use theme_tile("obsidian", "dark", #090b12, #141927, #2a344a, #f8fafc, #818cf8, #10b981)
+    use theme_tile("linear", "dark", #08090a, #14151a, #292c36, #f7f8f8, #a78bfa, #26b57d)
+    use theme_tile("vercel", "dark", #000000, #111111, #2e2e2e, #ffffff, #38bdf8, #00c896)
+    use theme_tile("blueprint", "dark", #0a192f, #112a4e, #388bfd, #f0f9ff, #38bdf8, #34d399)
+    use theme_tile("nord", "dark", #2e3440, #3b4252, #4c566a, #eceff4, #88c0d0, #a3be8c)
+    use theme_tile("catppuccin", "dark", #181825, #313244, #585b70, #cdd6f4, #cba6f7, #a6e3a1)
+    use theme_tile("terminal", "dark", #060a08, #0d1611, #22543a, #dcfce7, #4ade80, #facc15)
+    use theme_tile("glass", "dark", #0b0d1e, #1d1c3a, #474a73, #ffffff, #a5b4fc, #f472b6)
+    use theme_tile("paper", "light", #fafbfd, #ffffff, #cbd5e1, #0f172a, #4f46e5, #059669)
+    use theme_tile("solarized", "light", #fdf6e3, #fffcf2, #d3cbb8, #073642, #268bd2, #2aa198)
+    use theme_tile("editorial", "light", #f9f7f2, #fffefb, #ded6c9, #1c1917, #c2410c, #0f766e)
+    use theme_tile("sketch", "whiteboard", #fefdfa, #ffffff, #1e293b, #18181b, #2563eb, #16a34a)
+  }
+}

@@ -1,0 +1,18 @@
+[package]
+name = "kadro-mcp"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Ultra-lean 5-tool JSON-RPC 2.0 MCP server (<950 schema tokens) with transactional session patching for Kadro."
+
+[dependencies]
+kadro-core.workspace = true
+kadro-dsl.workspace = true
+kadro-layout.workspace = true
+kadro-lint.workspace = true
+kadro-render.workspace = true
+kadro-export.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+base64.workspace = true

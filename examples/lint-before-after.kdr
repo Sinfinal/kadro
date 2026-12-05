@@ -1,0 +1,23 @@
+// Before/After Visual Lint Auto-Fix Demo (deliberately contains low-contrast text, tiny font, cramped padding)
+theme "obsidian"
+
+artboard "Lint Demo" size=960x420 pad=32 gap=20 backdrop=dots {
+  row justify=between align=center {
+    text #headline "Deterministic Visual Lint + Auto-Fix" size=26 weight=700 color=#ffffff
+    badge #status "WCAG + Geometry Gate" fill=#1e293b color=#334155
+  }
+  grid cols=2 gap=20 grow=1 {
+    card #bad_contrast pad=4 gap=10 fill=#1e293b border=#334155 {
+      text #low_fg "Low-Contrast Warning Card" size=20 weight=700 color=#334155
+      text #tiny_note "Illegible micro-copy at 8px with low contrast fails WCAG 2.1 AA immediately." size=8 color=#475569
+      spacer
+      progress value=42 max=100 label="Contrast Ratio 1.41:1" color=#f43f5e
+    }
+    card #good_card pad=20 gap=10 border=#10b981 accent_bar=#10b981 {
+      text "After kadro render --fix" size=20 weight=700 color=#f8fafc
+      text "Binary-searches HSL luminance preserving hue until WCAG AA (>= 4.5:1), expands cramped padding to >= 12px, and bumps <10px text to 11px." size=13.5 color=#cbd5e1 leading=1.55
+      spacer
+      progress value=100 max=100 label="WCAG 2.1 AA Verified" color=#10b981
+    }
+  }
+}

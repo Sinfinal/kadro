@@ -1,0 +1,16 @@
+[package]
+name = "kadro-lint"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "12 deterministic visual craftsmanship lint rules, WCAG 2.1 contrast solver, and multi-pass auto-fixer for Kadro."
+
+[dependencies]
+kadro-core.workspace = true
+kadro-layout.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+
+[dev-dependencies]
+kadro-dsl.workspace = true

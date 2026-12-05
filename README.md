@@ -1,0 +1,234 @@
+<p align="center">
+  <img src="assets/showcase/readme-hero.png" alt="Kadro — Headless Figma & Diagram Engine for AI Agents" width="100%" />
+</p>
+
+<h1 align="center">Kadro</h1>
+
+<p align="center">
+  <strong>A pure-Rust headless Figma, auto-layout, diagram, chart, and deterministic visual-lint engine built for AI agents — CLI, Live Studio, and 5-tool MCP server.</strong>
+</p>
+
+<p align="center">
+  <a href="https://github.com/Sinfinal/kadro/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/Sinfinal/kadro/ci.yml?branch=main&style=flat-square&label=CI" alt="CI" /></a>
+  <a href="https://github.com/Sinfinal/kadro/releases"><img src="https://img.shields.io/github/v/release/Sinfinal/kadro?style=flat-square&color=6366f1" alt="Release" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-10b981?style=flat-square" alt="License" /></a>
+  <img src="https://img.shields.io/badge/Rust-1.85%2B-f97316?style=flat-square&logo=rust" alt="Rust" />
+  <img src="https://img.shields.io/badge/MCP-5%20tools%20%3C950%20tok-38bdf8?style=flat-square" alt="MCP" />
+</p>
+
+<p align="center">
+  <strong>English</strong> · <a href="README.zh-CN.md">简体中文</a> · <a href="docs/dsl-reference.md">DSL Reference</a> · <a href="docs/lint-rules.md">12 Lint Rules</a> · <a href="docs/mcp-guide.md">MCP Guide</a> · <a href="docs/benchmarks.md">Benchmarks</a>
+</p>
+
+---
+
+AI coding agents (Claude Code, Codex, OpenCode, Cursor, Antigravity, Gemini CLI) generate architecture diagrams, README banners, OG cards, dashboards, charts, UI mockups, and slide decks every day—yet they are stuck between **brittle hand-coded `<svg>`** (overlapping text, clipped boxes, broken contrast), **480 MB headless Chromium/Puppeteer stacks**, or **GUI-bound Figma Desktop bridges**.
+
+**Kadro** replaces all of them with **one zero-dependency pure-Rust binary**:
+- **Declarative `.kdr` DSL** (`4×–11.8×` more compact than raw SVG) + JSON, YAML, and **Mermaid** (`flowchart` & `sequenceDiagram`) import
+- **Real Flexbox & CSS Grid Auto-Layout** (`taffy`) + **O(1) cached embedded OFL typography** (`IBM Plex Sans` + `JetBrains Mono`) so text wraps accurately and never collides across Windows, macOS, and Linux CI
+- **Obstacle-Avoiding Diagram Connectors** (`orthogonal`, `curved`, `straight`, `elbow`, hand-drawn `sketch` + arrowheads, diamonds, circles, and ERD crow's feet)
+- **8 Pure-Vector Chart Types** (`bar`, `hbar`, `line`, `area`, `donut`, `spark`, `radar`, `heatmap`), syntax-highlighted `code` blocks, OS/device `window` frames (`mac`, `terminal`, `browser`, `phone`), and `table`s
+- **12 Deterministic Visual Craftsmanship Lint Rules + `--fix` Auto-Repair** (WCAG 2.1 AA contrast solver, overlap, canvas clip, text overflow, arrow collision, cramped padding, tiny fonts, broken refs — in `< 2 ms`, zero ML weights)
+- **Multi-Format Export:** Strict SVG 1.1, Retina PNG (`1×`/`2×`/`3×` via `resvg`/`tiny-skia`), **Multi-Page Vector PDF** (`svg2pdf`), **React + Tailwind v4 TSX**, standalone HTML viewer, and **W3C Design Tokens JSON**
+- **SSIM Pixel + Semantic Layout Diff (`kadro diff`)** for visual regression gates in CI
+- **Ultra-Lean 5-Tool MCP Server (`kadro mcp`, `< 950` schema tokens)** with stateful transactional `patch` / `undo` / `redo` / `snapshot`
+- **Embedded Live Preview Studio (`kadro serve`)** with split editor, file hot-reload, bounds/WCAG/lint overlays, and one-click downloads
+
+> **Every single image in this README was rendered directly by `kadro` itself with zero browser or GUI tools.**
+
+---
+
+## Benchmarks vs Browser & Manual Stacks
+
+Reproducible via `kadro bench --iterations 12` (see full breakdown in [`docs/benchmarks.md`](docs/benchmarks.md)):
+
+| Metric | Raw LLM SVG | Headless Chrome / Puppeteer | Figma Desktop MCP | **Kadro (Pure Rust)** |
+|---|---|---|---|---|
+| **Install / Runtime Footprint** | 0 MB | ~480 MB + Node | Desktop GUI App | **~7.6 MB single binary** *(incl. 5 OFL fonts)* |
+| **Parse + Layout + Lint + SVG** | Manual coords | ~1,400 ms | ~800 ms + GUI | **1.0 – 4.0 ms** |
+| **Cold-Start 1× PNG Render** | Needs browser | ~1,400 ms | API rate-limited | **~55 – 180 ms** *(114 ms cold)* |
+| **Multi-Page Vector PDF** | Unsupported | ~1,600 ms | Manual export | **17 – 57 ms** |
+| **Source Compactness vs SVG** | 1.0× | ~1.5× | N/A | **4.1× – 11.8× smaller** |
+| **Deterministic Visual Lint** | None | Vision LLM ($$$) | None | **12 rules + `--fix` (< 2 ms)** |
+| **MCP Schema Budget** | — | 3k–12k tokens | 4k–15k tokens | **< 950 tokens (5 fused tools)** |
+
+---
+
+## Visual Showcase *(100% Rendered by Kadro)*
+
+<table>
+  <tr>
+    <td width="50%"><img src="assets/showcase/architecture.png" alt="Architecture Diagram" /><br/><sub><b>Architecture Diagrams</b> — obstacle-avoiding orthogonal routing &amp; pill labels</sub></td>
+    <td width="50%"><img src="assets/showcase/bento-grid.png" alt="Bento Grid" /><br/><sub><b>Bento Feature Grids</b> — responsive <code>minmax(0, 1fr)</code> CSS Grid + charts</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="assets/showcase/dashboard.png" alt="Analytics Dashboard" /><br/><sub><b>SaaS Dashboards</b> — KPIs, glowing area trend, donut chart &amp; zebra tables</sub></td>
+    <td width="50%"><img src="assets/showcase/chart-gallery.png" alt="8 Vector Chart Types" /><br/><sub><b>8 Pure-Vector Charts</b> — Bar, HBar, Line, Area, Donut, Radar, Heatmap, Spark</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="assets/showcase/browser-api-spec.png" alt="Browser UI Spec" /><br/><sub><b>Browser &amp; API Mockups</b> — glass theme, syntax-highlighted JSON &amp; window chrome</sub></td>
+    <td width="50%"><img src="assets/showcase/mobile-ui.png" alt="Mobile UI Mockup" /><br/><sub><b>Mobile Device Frames</b> — Dynamic Island bezel, progress bars &amp; avatars</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="assets/showcase/sketch-whiteboard.png" alt="Excalidraw Sketch Mode" /><br/><sub><b>Whiteboard Sketch Mode</b> — seeded deterministic hand-drawn strokes (<code>sketch=true</code>)</sub></td>
+    <td width="50%"><img src="assets/showcase/code-card.png" alt="Syntax Code Card" /><br/><sub><b>Code Cards</b> — JetBrains Mono ligatures, line highlights &amp; macOS chrome</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="assets/showcase/erd-schema.png" alt="Blueprint ERD Schema" /><br/><sub><b>Blueprint ERDs</b> — crow's-foot connectors &amp; CAD blueprint grid</sub></td>
+    <td width="50%"><img src="assets/showcase/pricing.png" alt="Light Pricing Cards" /><br/><sub><b>Light / Print Cards &amp; Decks</b> — crisp Paper theme &amp; multi-page vector PDF</sub></td>
+  </tr>
+</table>
+
+---
+
+## Deterministic Visual Lint, `--fix` Auto-Repair & SSIM Diff
+
+Kadro checks **12 craftsmanship rules** against exact solved bounding boxes, real TTF glyph metrics, and alpha-composited WCAG 2.1 luminance — then repairs defects deterministically with `--fix`:
+
+<table>
+  <tr>
+    <td width="33%"><img src="assets/showcase/lint-before.png" alt="Before Auto-Fix with Debug Overlay" /><br/><sub><b>1. Before (<code>--debug</code>)</b>: flags 3 WCAG contrast failures (1.41:1), cramped 4px padding &amp; 8px text</sub></td>
+    <td width="33%"><img src="assets/showcase/lint-after.png" alt="After Auto-Fix" /><br/><sub><b>2. After (<code>--fix --strict</code>)</b>: HSL binary search restores AA contrast, expands padding &amp; bumps text</sub></td>
+    <td width="33%"><img src="assets/showcase/lint-diff.png" alt="SSIM Diff Heatmap" /><br/><sub><b>3. <code>kadro diff</code></b>: SSIM + MAE + changed-pixel heatmap PNG + semantic Δx/Δy shifts</sub></td>
+  </tr>
+</table>
+
+---
+
+## Quickstart
+
+### Build from Source (Rust 1.85+)
+
+```bash
+git clone https://github.com/Sinfinal/kadro.git
+cd kadro
+cargo install --path crates/kadro-cli --locked
+```
+
+Or download a prebuilt binary from [GitHub Releases](https://github.com/Sinfinal/kadro/releases).
+
+### 1. Inline Pipe Evaluation (`kadro eval`)
+
+```bash
+kadro eval --fix --strict --svg hero.svg --png hero.png <<'EOF'
+theme "obsidian"
+artboard "Hello" size=960x420 pad=44 gap=20 backdrop=dots {
+  badge "PURE RUST" icon="sparkles"
+  text "Design Deterministically." size=48 weight=700
+  row gap=16 {
+    card #a pad=18 grow=1 border=#6366f1 { text "Kadro DSL" size=18 weight=700 }
+    card #b pad=18 grow=1 border=#10b981 { text "Verified PNG + PDF" size=18 weight=700 }
+  }
+  connect #a -> #b label="2.5 ms" style=orthogonal color=#38bdf8
+}
+EOF
+```
+
+### 2. Scaffold From 13 Built-In Templates
+
+```bash
+kadro catalog templates
+kadro init architecture --out arch.kdr
+kadro render arch.kdr --fix --strict --svg arch.svg --png arch.png --pdf arch.pdf --tsx Arch.tsx
+```
+
+### 3. Upgrade Existing Mermaid Flowcharts or Sequence Diagrams
+
+```bash
+kadro import examples/mermaid-upgrade.mmd --from mermaid --theme obsidian --out arch.kdr
+kadro render arch.kdr --fix --png arch.png
+```
+
+<p align="center">
+  <img src="assets/showcase/mermaid-upgrade.png" alt="Mermaid Flowchart Upgraded by Kadro" width="100%" />
+</p>
+
+### 4. Launch Embedded Live Preview Studio
+
+```bash
+kadro serve arch.kdr --port 7744
+```
+Opens a zero-dependency local web studio with live `.kdr` editing, file hot-reload, all 12 themes, template switcher, bounds/WCAG/lint overlays, node inspector, and one-click SVG/PNG/PDF/TSX downloads.
+
+### 5. Batch CI Rendering & Visual Regression Gates
+
+```bash
+# Render an entire docs folder in one pass and fail CI on any visual lint error
+kadro batch examples/ --out-dir dist/ --svg --png --fix --strict
+
+# Visual regression check (fail if SSIM < 0.995)
+kadro diff baseline.png candidate.png --out diff-heatmap.png --threshold 0.995
+```
+
+---
+
+## For AI Coding Agents (MCP, Skills & GBNF)
+
+Paste this into **Claude Code, Codex, Cursor, OpenCode, Gemini CLI, or Antigravity** for automatic setup:
+```text
+Read https://raw.githubusercontent.com/Sinfinal/kadro/main/docs/agent-setup.md and set up Kadro CLI, MCP server, and SKILL.md for me.
+```
+
+### MCP Server Configuration (`kadro mcp`)
+
+5 fused tools (`render`, `inspect`, `patch`, `diff`, `catalog`) under **950 schema tokens** total:
+
+```json
+{
+  "mcpServers": {
+    "kadro": {
+      "command": "kadro",
+      "args": ["mcp"]
+    }
+  }
+}
+```
+
+<p align="center">
+  <img src="assets/showcase/sequence-flow.png" alt="Kadro MCP Multi-Turn Session Lifecycle" width="100%" />
+</p>
+
+- **Agent Skill:** [`SKILL.md`](SKILL.md)
+- **Setup Runbook:** [`docs/agent-setup.md`](docs/agent-setup.md)
+- **Machine Index:** [`llms.txt`](llms.txt)
+- **Constrained Decoding Grammar:** [`grammar/kadro.gbnf`](grammar/kadro.gbnf) (`kadro spec --gbnf`)
+
+---
+
+## 12 Handcrafted Themes & 9-Crate Architecture
+
+<p align="center">
+  <img src="assets/showcase/theme-gallery.png" alt="12 Curated Themes" width="100%" />
+</p>
+
+<p align="center">
+  <img src="assets/showcase/engine-stack.png" alt="Kadro 9-Crate Pure-Rust Architecture" width="100%" />
+</p>
+
+---
+
+## CLI Command Reference
+
+| Command | Description |
+|---|---|
+| `kadro render <file>` | Render `.kdr`/`.json`/`.yaml`/`.mmd` to `--svg`, `--png`, `--pdf`, `--html`, `--tsx`, `--tokens` |
+| `kadro eval` | Pipe `.kdr` from stdin or `-e "..."` directly to files or SVG stdout |
+| `kadro batch <dir>` | Render an entire folder of scenes in one pass with shared font cache & `--strict` gate |
+| `kadro lint <file>` | Run all 12 deterministic visual craftsmanship checks (`--fix`, `--strict`, `--json`) |
+| `kadro inspect <file>` | Output exact bounding boxes, effective composited backgrounds, and WCAG ratios |
+| `kadro diff <a> <b>` | Compute SSIM, MAE, changed-pixel heatmap PNG, and semantic layout shift diff |
+| `kadro serve [file]` | Start embedded Live Studio with hot-reload, overlays, inspector, and exports |
+| `kadro mcp` | Run ultra-lean 5-tool JSON-RPC 2.0 MCP server over stdio |
+| `kadro import <file>` | Convert Mermaid `flowchart` / `sequenceDiagram` to themed `.kdr` |
+| `kadro init [template]` | Scaffold a `.kdr` scene from 13 built-in templates |
+| `kadro catalog` | Browse `themes` (12), `icons` (125+ searchable), and `templates` (13) |
+| `kadro spec [--gbnf]` | Print compact DSL reference or GBNF constrained-decoding grammar |
+| `kadro bench` | Run reproducible parse, layout, SVG, PNG, PDF, and compression benchmarks |
+
+---
+
+## License & Attribution
+
+Licensed under the [MIT License](LICENSE).  
+Bundles static OFL-1.1 fonts: **IBM Plex Sans** ([OFL](assets/fonts/OFL-IBMPlex.txt)) and **JetBrains Mono** ([OFL](assets/fonts/OFL-JetBrainsMono.txt)).

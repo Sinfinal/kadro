@@ -1,0 +1,13 @@
+[package]
+name = "kadro-dsl"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Kadro declarative 2D design DSL (.kdr) parser, evaluator, Mermaid importer, and GBNF grammar."
+
+[dependencies]
+kadro-core.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+serde_yaml_ng.workspace = true

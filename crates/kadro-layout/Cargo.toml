@@ -1,0 +1,16 @@
+[package]
+name = "kadro-layout"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Taffy Flexbox/Grid auto-layout solver, exact ttf-parser text shaper, and obstacle-avoiding connector router for Kadro."
+
+[dependencies]
+kadro-core.workspace = true
+serde.workspace = true
+taffy.workspace = true
+ttf-parser.workspace = true
+
+[dev-dependencies]
+kadro-dsl.workspace = true

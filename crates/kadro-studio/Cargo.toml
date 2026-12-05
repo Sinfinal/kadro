@@ -1,0 +1,18 @@
+[package]
+name = "kadro-studio"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Embedded zero-dependency live preview studio for Kadro with hot reload, split editor, WCAG & lint overlays, and one-click SVG/PNG/PDF/TSX export."
+
+[dependencies]
+kadro-core.workspace = true
+kadro-dsl.workspace = true
+kadro-layout.workspace = true
+kadro-lint.workspace = true
+kadro-render.workspace = true
+kadro-export.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tiny_http.workspace = true

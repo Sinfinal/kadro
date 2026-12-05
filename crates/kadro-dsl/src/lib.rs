@@ -1,0 +1,101 @@
+pub mod ast;
+pub mod eval;
+pub mod grammar;
+pub mod lexer;
+pub mod mermaid;
+pub mod parser;
+
+use kadro_core::{Document, KadroError, Result};
+
+pub use grammar::{KADRO_DSL_SPEC, KADRO_GBNF};
+pub use mermaid::mermaid_to_kdr;
+
+/// Parse and evaluate a Kadro `.kdr` DSL source into a resolved `Document`.
+pub fn parse_kdr(src: &str) -> Result<Document> {
+    let program = parser::parse(src)?;
+    eval::evaluate(&program)
+}
+
+/// Auto-detect and parse `.kdr`, `.json`, `.yaml`/`.yml`, or Mermaid input into a `Document`.
+pub fn parse_auto(src: &str, format_hint: Option<&str>) -> Result<Document> {
+    let hint = format_hint.map(|s| s.trim().to_ascii_lowercase());
+    let trimmed = src.trim_start();
+    match hint.as_deref() {
+        Some("json") => Ok(serde_json::from_str(src)?),
+        Some("yaml" | "yml") => {
+            serde_yaml_ng::from_str(src).map_err(|e| KadroError::Other(format!("YAML error: {e}")))
+        }
+        Some("mermaid" | "mmd") => {
+            let kdr = mermaid_to_kdr(src, "obsidian")?;
+            parse_kdr(&kdr)
+        }
+        Some("kdr" | "dsl") => parse_kdr(src),
+        _ => {
+            if trimmed.starts_with('{') {
+                serde_json::from_str(src).map_err(KadroError::from)
+            } else if trimmed.starts_with("flowchart ")
+                || trimmed.starts_with("graph ")
+                || trimmed.starts_with("flowchart\n")
+                || trimmed.starts_with("sequenceDiagram")
+            {
+                let kdr = mermaid_to_kdr(src, "obsidian")?;
+                parse_kdr(&kdr)
+            } else {
+                parse_kdr(src)
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn parses_all_builtin_templates() {
+        for tpl in kadro_core::TEMPLATES {
+            let doc = parse_kdr(tpl.source)
+                .unwrap_or_else(|e| panic!("Template `{}` failed to parse: {e}", tpl.id));
+            assert!(
+                !doc.artboards.is_empty(),
+                "Template `{}` produced no artboards",
+                tpl.id
+            );
+        }
+    }
+
+    #[test]
+    fn evaluates_components_variables_and_loops() {
+        let src = r#"
+            theme "linear"
+            $accent = #6366f1
+            component pill($t, $c = $accent) {
+                badge $t fill=alpha($c, 0.2) color=$c
+            }
+            artboard "Test" 800x400 {
+                row gap=12 {
+                    for $i, $name in ["Alpha", "Beta", "Gamma"] {
+                        use pill("$i: $name")
+                    }
+                }
+            }
+        "#;
+        let doc = parse_kdr(src).unwrap();
+        assert_eq!(doc.theme, "linear");
+        assert_eq!(doc.artboards.len(), 1);
+        assert_eq!(doc.artboards[0].children[0].children.len(), 3);
+    }
+
+    #[test]
+    fn imports_mermaid_flowchart() {
+        let mmd = r#"
+            flowchart LR
+            A[Client App] -->|HTTPS| B(API Gateway)
+            B --> C[(Postgres DB)]
+            B -.->|Async| D[Worker Queue]
+        "#;
+        let kdr = mermaid_to_kdr(mmd, "obsidian").unwrap();
+        let doc = parse_kdr(&kdr).unwrap();
+        assert_eq!(doc.artboards[0].connectors.len(), 3);
+    }
+}

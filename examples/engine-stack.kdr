@@ -1,0 +1,66 @@
+// Layered Systems Architecture Stack
+theme "blueprint"
+
+artboard "Architecture Stack" size=1200x700 pad=42 gap=18 backdrop=blueprint {
+  row justify=between align=center {
+    col gap=4 {
+      text "Kadro 9-Crate Pure-Rust Engine Stack" size=28 weight=700
+      text "Zero external binaries, deterministic layout-to-pixel pipeline" size=14 color=#7dd3fc
+    }
+    badge "Cargo Workspace • MIT" icon="layers" fill=alpha(#38bdf8, 0.2) color=#bae6fd
+  }
+
+  card pad=16 gap=10 border=#38bdf8 {
+    text "INTERFACE LAYER" size=11 weight=700 color=#7dd3fc tracking=1.0
+    row gap=14 {
+      card pad=14 gap=4 grow=1 fill=#0d2342 border=#38bdf8 {
+        row gap=8 align=center { icon "terminal" size=16 color=#38bdf8; text "kadro-cli" size=14 weight=700 }
+        text "render / eval / lint / diff / bench" size=11.5 color=#bae6fd
+      }
+      card pad=14 gap=4 grow=1 fill=#0d2342 border=#38bdf8 {
+        row gap=8 align=center { icon "plug" size=16 color=#34d399; text "kadro-mcp" size=14 weight=700 }
+        text "5-tool JSON-RPC 2.0 (<950 tok)" size=11.5 color=#bae6fd
+      }
+      card pad=14 gap=4 grow=1 fill=#0d2342 border=#38bdf8 {
+        row gap=8 align=center { icon "monitor" size=16 color=#fbbf24; text "kadro-studio" size=14 weight=700 }
+        text "Embedded HTTP + hot-reload UI" size=11.5 color=#bae6fd
+      }
+    }
+  }
+
+  card pad=16 gap=10 border=#34d399 {
+    text "CORE COMPILATION & VERIFICATION PIPELINE" size=11 weight=700 color=#6ee7b7 tracking=1.0
+    row gap=14 {
+      card pad=14 gap=4 grow=1 fill=#0d2342 border=#34d399 {
+        text "kadro-dsl" size=14 weight=700 color=#6ee7b7
+        text ".kdr / JSON / YAML / Mermaid + GBNF" size=11.5 color=#bae6fd
+      }
+      card pad=14 gap=4 grow=1 fill=#0d2342 border=#34d399 {
+        text "kadro-layout" size=14 weight=700 color=#6ee7b7
+        text "Taffy Flex/Grid + cached TTF + A* router" size=11.5 color=#bae6fd
+      }
+      card pad=14 gap=4 grow=1 fill=#0d2342 border=#34d399 {
+        text "kadro-lint" size=14 weight=700 color=#6ee7b7
+        text "12 rules + HSL WCAG AA auto-fixer" size=11.5 color=#bae6fd
+      }
+    }
+  }
+
+  card pad=16 gap=10 border=#a78bfa {
+    text "RENDERING, DIFFING & CODEGEN BACKENDS" size=11 weight=700 color=#c4b5fd tracking=1.0
+    row gap=14 {
+      card pad=14 gap=4 grow=1 fill=#0d2342 border=#a78bfa {
+        text "kadro-render" size=14 weight=700 color=#c4b5fd
+        text "SVG 1.1 + 8 Charts + resvg PNG + svg2pdf + SSIM" size=11.5 color=#bae6fd
+      }
+      card pad=14 gap=4 grow=1 fill=#0d2342 border=#a78bfa {
+        text "kadro-export" size=14 weight=700 color=#c4b5fd
+        text "React Tailwind TSX + HTML + W3C DTCG Tokens" size=11.5 color=#bae6fd
+      }
+      card pad=14 gap=4 grow=1 fill=#0d2342 border=#a78bfa {
+        text "kadro-core" size=14 weight=700 color=#c4b5fd
+        text "Scene IR + WCAG Math + 12 Themes + 125 Icons" size=11.5 color=#bae6fd
+      }
+    }
+  }
+}

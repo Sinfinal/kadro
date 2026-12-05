@@ -1,0 +1,23 @@
+[package]
+name = "kadro-cli"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Kadro CLI — pure-Rust headless Figma, auto-layout, diagram, chart, visual-lint, live studio, and MCP server."
+
+[[bin]]
+name = "kadro"
+path = "src/main.rs"
+
+[dependencies]
+kadro-core.workspace = true
+kadro-dsl.workspace = true
+kadro-layout.workspace = true
+kadro-lint.workspace = true
+kadro-render.workspace = true
+kadro-export.workspace = true
+kadro-mcp.workspace = true
+kadro-studio.workspace = true
+clap.workspace = true
+serde_json.workspace = true
