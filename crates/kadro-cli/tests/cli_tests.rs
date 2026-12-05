@@ -282,5 +282,25 @@ fn cli_strict_lint_failure_diff_threshold_failure_and_batch() {
     assert!(batch_st.success());
     assert!(out_dir.join("scene1.svg").exists() && out_dir.join("scene2.svg").exists());
 
+    // 4. `watch --once` renders single file + HTML presenter deck cleanly
+    let watch_out = dir.join("watch_out");
+    let watch_st = kadro_bin()
+        .args([
+            "watch",
+            s1.to_str().unwrap(),
+            "--out-dir",
+            watch_out.to_str().unwrap(),
+            "--svg",
+            "--html",
+            "--fix",
+            "--strict",
+            "--once",
+        ])
+        .status()
+        .unwrap();
+    assert!(watch_st.success());
+    let html_txt = std::fs::read_to_string(watch_out.join("scene1.html")).unwrap();
+    assert!(html_txt.contains("Kadro Presenter") && html_txt.contains("toggleGrid"));
+
     let _ = std::fs::remove_dir_all(&dir);
 }

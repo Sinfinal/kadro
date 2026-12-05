@@ -593,6 +593,35 @@ pub struct TimelineItem {
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct StepItem {
+    pub title: String,
+    #[serde(default)]
+    pub desc: Option<String>,
+    #[serde(default)]
+    pub icon: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct KanbanCard {
+    pub title: String,
+    #[serde(default)]
+    pub tag: Option<String>,
+    #[serde(default)]
+    pub meta: Option<String>,
+    #[serde(default)]
+    pub color: Option<Color>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct KanbanColumn {
+    pub title: String,
+    #[serde(default)]
+    pub color: Option<Color>,
+    #[serde(default)]
+    pub cards: Vec<KanbanCard>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum NodeKind {
     Row,
@@ -739,6 +768,32 @@ pub enum NodeKind {
         color: Option<Color>,
         #[serde(default)]
         icon: Option<String>,
+    },
+    /// Editorial pull-quote / testimonial card with attribution and optional avatar.
+    Quote {
+        text: String,
+        #[serde(default)]
+        author: Option<String>,
+        #[serde(default)]
+        role: Option<String>,
+        #[serde(default)]
+        avatar: Option<String>,
+        #[serde(default)]
+        color: Option<Color>,
+    },
+    /// Numbered horizontal or vertical process stepper / onboarding flow.
+    Steps {
+        items: Vec<StepItem>,
+        #[serde(default)]
+        active: Option<usize>,
+        #[serde(default = "default_true")]
+        horizontal: bool,
+        #[serde(default)]
+        color: Option<Color>,
+    },
+    /// Multi-column engineering Kanban / sprint board.
+    Kanban {
+        columns: Vec<KanbanColumn>,
     },
 }
 

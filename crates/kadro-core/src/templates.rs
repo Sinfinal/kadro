@@ -814,6 +814,96 @@ kadro serve plan.kdr --port 7744
 }
 "#,
     },
+    TemplateDef {
+        id: "kanban-sprint",
+        category: "product",
+        size: "1280x720",
+        description: "Engineering sprint Kanban board with priority columns, KPI stats, and editorial team quote",
+        source: r#"theme "obsidian"
+
+artboard "Engineering Sprint Board" size=1280x720 pad=42 gap=20 backdrop=dots {
+  row justify=between align=center {
+    col gap=4 {
+      badge "SPRINT 42 • Q4" icon="layers" color=#a5b4fc
+      text "Kadro Core & Ecosystem Delivery" size=28 weight=700
+    }
+    badge "8 / 11 Completed" icon="check-circle" color=#34d399
+  }
+
+  kanban grow=1 columns=[
+    {
+      title: "Backlog",
+      color: #94a3b8,
+      cards: [
+        { title: "Figma REST Import Bridge", tag: "Import", meta: "2 pts" },
+        { title: "Interactive SVG Hover Tooltips", tag: "Web", meta: "3 pts" },
+        { title: "Multi-theme Brand Kit Presets", tag: "Design", meta: "2 pts" },
+      ]
+    },
+    {
+      title: "In Progress",
+      color: #818cf8,
+      cards: [
+        { title: "VS Code TextMate Grammar & Snippets", tag: "DX", meta: "3 pts", color: #38bdf8 },
+        { title: "Markdown Fence Auto-Embedder CLI", tag: "CLI", meta: "5 pts", color: #818cf8 },
+      ]
+    },
+    {
+      title: "Shipped",
+      color: #34d399,
+      cards: [
+        { title: "Pure-Rust WASM Playground on Pages", tag: "v1.2", meta: "10.5 ms", color: #34d399 },
+        { title: "Streamable HTTP MCP Transport", tag: "v1.3", meta: "5 tools", color: #34d399 },
+        { title: "CJK Kinsoku Shori Line Breaking", tag: "v1.3", meta: "58 tests", color: #34d399 },
+      ]
+    },
+  ]
+
+  quote "Replacing headless Chromium with Kadro cut our docs diagram CI job from 48 seconds to 1.4 seconds — with zero visual regressions." author="Elena Vance" role="Staff Infrastructure Engineer" avatar="EV" color=#818cf8
+}
+"#,
+    },
+    TemplateDef {
+        id: "onboarding-flow",
+        category: "product",
+        size: "1280x680",
+        description: "Developer onboarding flow with horizontal numbered stepper, callout, testimonial quote, and QR link",
+        source: r#"theme "linear"
+
+artboard "Zero-to-Verified Visuals in 60 Seconds" size=1280x680 pad=46 gap=24 backdrop=radial_glow {
+  row justify=between align=center {
+    col gap=6 {
+      badge "DEVELOPER WORKFLOW" icon="zap" color=#a5b4fc
+      text "From Prompt to Pixel-Verified Artifacts" size=32 weight=700
+    }
+    qr "https://sinfinal.github.io/kadro/" size=86 label="Try WASM Live"
+  }
+
+  steps dir=horizontal active=3 color=#818cf8 items=[
+    { title: "Install Binary", desc: "1-line shell/PowerShell installer or cargo install" },
+    { title: "Author or Import", desc: "Write .kdr DSL or upgrade Mermaid diagrams" },
+    { title: "Auto-Fix Lint", desc: "12 deterministic WCAG & geometry checks" },
+    { title: "Ship Everywhere", desc: "SVG, Retina PNG, Vector PDF & React TSX" },
+  ]
+
+  row gap=20 grow=1 {
+    col gap=14 grow=1 {
+      quote "Kadro gives our AI agents actual layout physics and WCAG contrast math instead of guessing SVG coordinates blind." author="Marcus Chen" role="AI Platform Lead" avatar="MC" color=#38bdf8 shadow=sm
+      code lang="bash" title="Install & Automate in CI" line_numbers=false {
+        """
+curl -fsSL https://raw.githubusercontent.com/Sinfinal/kadro/main/scripts/install.sh | sh
+kadro watch docs/diagrams/ --out-dir docs/assets/ --svg --png --fix
+"""
+      }
+    }
+    col gap=14 w=450 {
+      callout type=tip title="GitHub Action Ready" text="Drop uses: Sinfinal/kadro@v1.4.0 into CI to render docs diagrams and gate PRs on WCAG & lint."
+      callout type=info title="Presenter Mode HTML" text="Export multi-artboard slide decks with --html for fullscreen keyboard presentations & slide overview grids."
+    }
+  }
+}
+"#,
+    },
 ];
 
 pub fn find_template(id: &str) -> Option<&'static TemplateDef> {

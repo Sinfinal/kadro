@@ -201,6 +201,8 @@ fn collect_rects(
                 | NodeKind::Tree { .. }
                 | NodeKind::Stat { .. }
                 | NodeKind::Qr { .. }
+                | NodeKind::Quote { .. }
+                | NodeKind::Kanban { .. }
         );
         if is_obstacle && n.rect.w > 4.0 && n.rect.h > 4.0 {
             obstacles.push((n.id.clone(), n.rect));
@@ -714,6 +716,63 @@ fn measure_leaf(
                 height: known.height.unwrap_or(def_h),
             }
         }
+        NodeKind::Quote { text, author, .. } => {
+            let w = known.width.or(avail_w).unwrap_or(440.0);
+            let inner_w = (w - 44.0).max(120.0);
+            let wrapped = wrap_text(
+                text,
+                16.0,
+                FontFamily::Sans,
+                500,
+                1.5,
+                0.0,
+                Some(inner_w),
+                None,
+            );
+            let author_h = if author.is_some() { 48.0 } else { 8.0 };
+            let h = (wrapped.height + 46.0 + author_h).ceil();
+            Size {
+                width: w,
+                height: known.height.unwrap_or(h),
+            }
+        }
+        NodeKind::Steps {
+            items, horizontal, ..
+        } => {
+            let n = items.len().max(1);
+            if *horizontal {
+                let has_desc = items.iter().any(|i| i.desc.is_some());
+                let def_h = if has_desc { 114.0 } else { 72.0 };
+                Size {
+                    width: known
+                        .width
+                        .or(avail_w)
+                        .unwrap_or((n as f32 * 210.0).max(320.0)),
+                    height: known.height.unwrap_or(def_h),
+                }
+            } else {
+                Size {
+                    width: known.width.or(avail_w).unwrap_or(420.0),
+                    height: known.height.unwrap_or(n as f32 * 68.0 + 8.0),
+                }
+            }
+        }
+        NodeKind::Kanban { columns } => {
+            let max_cards = columns
+                .iter()
+                .map(|c| c.cards.len())
+                .max()
+                .unwrap_or(1)
+                .max(1);
+            let def_h = (64.0 + max_cards as f32 * 82.0).max(220.0);
+            Size {
+                width: known
+                    .width
+                    .or(avail_w)
+                    .unwrap_or((columns.len().max(1) as f32 * 280.0).max(400.0)),
+                height: known.height.unwrap_or(def_h),
+            }
+        }
         NodeKind::Shape(ShapeKind::Line { x1, y1, x2, y2 }) => Size {
             width: known.width.unwrap_or((x2 - x1).abs().max(2.0)),
             height: known.height.unwrap_or((y2 - y1).abs().max(2.0)),
@@ -841,7 +900,7 @@ fn resolve_node_surface_color(node: &Node, theme: &Theme) -> Option<Color> {
         return Some(c);
     }
     match &node.kind {
-        NodeKind::Card | NodeKind::Stat { .. } => Some(theme.surface),
+        NodeKind::Card | NodeKind::Stat { .. } | NodeKind::Quote { .. } => Some(theme.surface),
         NodeKind::Callout { variant, color, .. } => {
             let base = color.unwrap_or(match variant {
                 CalloutKind::Info => theme.info,

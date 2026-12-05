@@ -92,6 +92,10 @@ Reproducible via `kadro bench --iterations 12` (see full breakdown in [`docs/ben
     <td width="50%"><img src="assets/showcase/mermaid-erd.png" alt="Imported Mermaid erDiagram" /><br/><sub><b>Mermaid <code>erDiagram</code> Import</b> — PK/FK badges &amp; crow's-foot connectors automatically</sub></td>
     <td width="50%"><img src="assets/showcase/og-cli-card.png" alt="1-Command OpenGraph Social Card" /><br/><sub><b>1-Command <code>kadro og</code> Cards</b> — zero-DSL OpenGraph cards with KPI stats &amp; QR codes</sub></td>
   </tr>
+  <tr>
+    <td width="50%"><img src="assets/showcase/kanban-sprint.png" alt="Engineering Kanban Sprint Board" /><br/><sub><b>Kanban Boards &amp; Editorial Quotes</b> — multi-column <code>kanban</code> sprint boards &amp; <code>quote</code> cards</sub></td>
+    <td width="50%"><img src="assets/showcase/onboarding-flow.png" alt="Numbered Stepper & Workflow" /><br/><sub><b>Workflow Steppers &amp; Presenter Decks</b> — horizontal/vertical <code>steps</code> &amp; fullscreen HTML presenter</sub></td>
+  </tr>
 </table>
 
 ---
@@ -112,7 +116,19 @@ Kadro checks **12 craftsmanship rules** against exact solved bounding boxes, rea
 
 ## Quickstart
 
-### Build from Source (Rust 1.85+)
+### Install Prebuilt Binary (No Rust Required)
+
+**macOS & Linux** (SHA256-verified):
+```bash
+curl -fsSL https://raw.githubusercontent.com/Sinfinal/kadro/main/scripts/install.sh | sh
+```
+
+**Windows (PowerShell)**:
+```powershell
+irm https://raw.githubusercontent.com/Sinfinal/kadro/main/scripts/install.ps1 | iex
+```
+
+### Or Build from Source (Rust 1.85+)
 
 ```bash
 git clone https://github.com/Sinfinal/kadro.git
@@ -120,7 +136,7 @@ cd kadro
 cargo install --path crates/kadro-cli --locked
 ```
 
-Or download a prebuilt binary from [GitHub Releases](https://github.com/Sinfinal/kadro/releases).
+Or download a prebuilt binary directly from [GitHub Releases](https://github.com/Sinfinal/kadro/releases).
 
 ### 1. Inline Pipe Evaluation (`kadro eval`)
 
@@ -173,14 +189,29 @@ kadro serve plan.kdr --port 7744
 ```
 Opens a zero-dependency local web studio with live `.kdr` editing, file hot-reload, all 12 themes, template switcher, Ctrl+scroll zoom & drag-pan, click-to-jump-to-DSL-line inspector, built-in **Visual Diff (SSIM heatmap vs pinned baseline)**, Mermaid importer modal, and one-click SVG/PNG/PDF/TSX/CSS-token exports.
 
-### 5. Batch CI Rendering & Visual Regression Gates
+### 5. Live Watch Mode, Reusable GitHub Action & Visual Regression Gates
 
 ```bash
+# Watch a file or directory and re-render on save
+kadro watch docs/diagrams/ --out-dir docs/assets/ --svg --png --fix
+
 # Render an entire docs folder in one pass and fail CI on any visual lint error
 kadro batch examples/ --out-dir dist/ --svg --png --fix --strict
 
 # Visual regression check (fail if SSIM < 0.995)
 kadro diff baseline.png candidate.png --out diff-heatmap.png --threshold 0.995
+```
+
+Or drop the official reusable **GitHub Action** directly into `.github/workflows/diagrams.yml`:
+
+```yaml
+- uses: Sinfinal/kadro@v1.4.0
+  with:
+    input: docs/diagrams/
+    out-dir: docs/assets/
+    svg: true
+    png: true
+    strict: true
 ```
 
 ---

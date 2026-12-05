@@ -1,0 +1,107 @@
+name: "Kadro Visual Render & Lint"
+description: "Render .kdr / Mermaid diagrams to SVG, Retina PNG, or vector PDF and enforce 12 deterministic WCAG/visual-lint gates in CI (zero Chromium)."
+author: "Sinfinal"
+branding:
+  icon: "layers"
+  color: "purple"
+
+inputs:
+  version:
+    description: "Kadro release tag to download (e.g. v1.4.0 or latest)."
+    required: false
+    default: "latest"
+  input:
+    description: "Input directory or single .kdr/.mmd file to render."
+    required: true
+  out-dir:
+    description: "Output directory for rendered artifacts."
+    required: false
+    default: "dist"
+  svg:
+    description: "Emit strict SVG 1.1 files."
+    required: false
+    default: "true"
+  png:
+    description: "Emit Retina PNG files."
+    required: false
+    default: "true"
+  pdf:
+    description: "Emit vector PDF files."
+    required: false
+    default: "false"
+  scale:
+    description: "PNG pixel scale factor (1, 2, or 3)."
+    required: false
+    default: "2"
+  fix:
+    description: "Run deterministic multi-pass visual auto-fixer before export."
+    required: false
+    default: "false"
+  strict:
+    description: "Fail the workflow if visual lint reports any errors."
+    required: false
+    default: "true"
+  theme:
+    description: "Optional global theme override (e.g. obsidian, linear, paper)."
+    required: false
+    default: ""
+
+runs:
+  using: "composite"
+  steps:
+    - name: Install Kadro binary
+      shell: bash
+      env:
+        KADRO_VERSION: ${{ inputs.version }}
+      run: |
+        set -euo pipefail
+        OS="$(uname -s)"
+        ARCH="$(uname -m)"
+        case "$OS" in
+          Linux*)  ARCHIVE="kadro-linux-x86_64.tar.gz" ;;
+          Darwin*)
+            if [ "$ARCH" = "arm64" ]; then
+              ARCHIVE="kadro-macos-arm64.tar.gz"
+            else
+              ARCHIVE="kadro-macos-x86_64.tar.gz"
+            fi
+            ;;
+          *)
+            echo "Unsupported runner OS: $OS (use Linux or macOS runners)" >&2
+            exit 1
+            ;;
+        esac
+        if [ "$KADRO_VERSION" = "latest" ]; then
+          BASE_URL="https://github.com/Sinfinal/kadro/releases/latest/download"
+        else
+          BASE_URL="https://github.com/Sinfinal/kadro/releases/download/${KADRO_VERSION}"
+        fi
+        mkdir -p "$HOME/.local/bin"
+        curl -fsSL "${BASE_URL}/${ARCHIVE}" -o "/tmp/${ARCHIVE}"
+        tar -xzf "/tmp/${ARCHIVE}" -C "$HOME/.local/bin" kadro
+        chmod +x "$HOME/.local/bin/kadro"
+        echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+        "$HOME/.local/bin/kadro" --version
+
+    - name: Render & Visual-Lint Scenes
+      shell: bash
+      env:
+        INPUT_PATH: ${{ inputs.input }}
+        OUT_DIR: ${{ inputs.out-dir }}
+        WANT_SVG: ${{ inputs.svg }}
+        WANT_PNG: ${{ inputs.png }}
+        WANT_PDF: ${{ inputs.pdf }}
+        SCALE: ${{ inputs.scale }}
+        DO_FIX: ${{ inputs.fix }}
+        DO_STRICT: ${{ inputs.strict }}
+        THEME: ${{ inputs.theme }}
+      run: |
+        set -euo pipefail
+        ARGS=(watch "$INPUT_PATH" --out-dir "$OUT_DIR" --scale "$SCALE" --once)
+        [ "$WANT_SVG" = "true" ] && ARGS+=(--svg)
+        [ "$WANT_PNG" = "true" ] && ARGS+=(--png)
+        [ "$WANT_PDF" = "true" ] && ARGS+=(--pdf)
+        [ "$DO_FIX" = "true" ] && ARGS+=(--fix)
+        [ "$DO_STRICT" = "true" ] && ARGS+=(--strict)
+        [ -n "$THEME" ] && ARGS+=(--theme "$THEME")
+        kadro "${ARGS[@]}"

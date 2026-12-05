@@ -1379,9 +1379,136 @@ impl EvalCtx {
                     icon,
                 }
             }
+            "quote" | "testimonial" => {
+                let text = eval_args
+                    .first()
+                    .map(Value::as_string)
+                    .or_else(|| eval_props.get("text").map(Value::as_string))
+                    .unwrap_or_default();
+                let author = eval_props.get("author").map(Value::as_string);
+                let role = eval_props
+                    .get("role")
+                    .or_else(|| eval_props.get("title"))
+                    .map(Value::as_string);
+                let avatar = eval_props.get("avatar").map(Value::as_string);
+                let color = eval_props.get("color").and_then(Value::as_color);
+                NodeKind::Quote {
+                    text,
+                    author,
+                    role,
+                    avatar,
+                    color,
+                }
+            }
+            "steps" | "stepper" => {
+                let horizontal = eval_props
+                    .get("dir")
+                    .or_else(|| eval_props.get("direction"))
+                    .map(|v| {
+                        !matches!(
+                            v.as_string().to_ascii_lowercase().as_str(),
+                            "col" | "vertical" | "v"
+                        )
+                    })
+                    .unwrap_or(true);
+                let active = eval_props
+                    .get("active")
+                    .and_then(Value::as_f32)
+                    .map(|n| n.max(1.0) as usize);
+                let color = eval_props.get("color").and_then(Value::as_color);
+                let mut items = Vec::new();
+                if let Some(Value::List(raw)) =
+                    eval_props.get("items").or_else(|| eval_props.get("steps"))
+                {
+                    for entry in raw {
+                        match entry {
+                            Value::Map(m) => {
+                                let title = m
+                                    .get("title")
+                                    .or_else(|| m.get("label"))
+                                    .map(Value::as_string)
+                                    .unwrap_or_default();
+                                let desc = m
+                                    .get("desc")
+                                    .or_else(|| m.get("description"))
+                                    .map(Value::as_string);
+                                let icon = m.get("icon").map(Value::as_string);
+                                items.push(StepItem { title, desc, icon });
+                            }
+                            other => items.push(StepItem {
+                                title: other.as_string(),
+                                desc: None,
+                                icon: None,
+                            }),
+                        }
+                    }
+                }
+                NodeKind::Steps {
+                    items,
+                    active,
+                    horizontal,
+                    color,
+                }
+            }
+            "kanban" | "board" => {
+                let mut columns = Vec::new();
+                if let Some(Value::List(raw_cols)) =
+                    eval_props.get("columns").or_else(|| eval_props.get("cols"))
+                {
+                    for col_v in raw_cols {
+                        if let Value::Map(cm) = col_v {
+                            let title = cm
+                                .get("title")
+                                .or_else(|| cm.get("name"))
+                                .map(Value::as_string)
+                                .unwrap_or_else(|| "Column".into());
+                            let color = cm.get("color").and_then(Value::as_color);
+                            let mut cards = Vec::new();
+                            if let Some(Value::List(raw_cards)) =
+                                cm.get("cards").or_else(|| cm.get("items"))
+                            {
+                                for cv in raw_cards {
+                                    match cv {
+                                        Value::Map(m) => {
+                                            cards.push(KanbanCard {
+                                                title: m
+                                                    .get("title")
+                                                    .or_else(|| m.get("label"))
+                                                    .map(Value::as_string)
+                                                    .unwrap_or_default(),
+                                                tag: m
+                                                    .get("tag")
+                                                    .or_else(|| m.get("badge"))
+                                                    .map(Value::as_string),
+                                                meta: m
+                                                    .get("meta")
+                                                    .or_else(|| m.get("owner"))
+                                                    .map(Value::as_string),
+                                                color: m.get("color").and_then(Value::as_color),
+                                            });
+                                        }
+                                        other => cards.push(KanbanCard {
+                                            title: other.as_string(),
+                                            tag: None,
+                                            meta: None,
+                                            color: None,
+                                        }),
+                                    }
+                                }
+                            }
+                            columns.push(KanbanColumn {
+                                title,
+                                color,
+                                cards,
+                            });
+                        }
+                    }
+                }
+                NodeKind::Kanban { columns }
+            }
             other => {
                 return Err(KadroError::Eval(format!(
-                    "Unknown element `{other}` at {}:{} (try `card`, `row`, `col`, `grid`, `text`, `badge`, `icon`, `chart`, `code`, `window`, `table`, `qr`, `callout`, `timeline`, `tree`, `stat`)",
+                    "Unknown element `{other}` at {}:{} (try `card`, `row`, `col`, `grid`, `text`, `badge`, `icon`, `chart`, `code`, `window`, `table`, `qr`, `callout`, `timeline`, `tree`, `stat`, `quote`, `steps`, `kanban`)",
                     span.line, span.col
                 )));
             }

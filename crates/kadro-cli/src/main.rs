@@ -236,6 +236,36 @@ enum Commands {
         #[arg(long)]
         json: bool,
     },
+    /// Watch a .kdr/.mmd file or directory and re-render automatically on every save.
+    Watch {
+        /// File or directory to watch.
+        input: PathBuf,
+        /// Output directory for rendered files.
+        #[arg(short, long, default_value = "dist")]
+        out_dir: PathBuf,
+        #[arg(long)]
+        svg: bool,
+        #[arg(long)]
+        png: bool,
+        #[arg(long)]
+        pdf: bool,
+        #[arg(long)]
+        html: bool,
+        #[arg(long, default_value_t = 2.0)]
+        scale: f32,
+        #[arg(long)]
+        fix: bool,
+        #[arg(long)]
+        strict: bool,
+        #[arg(long)]
+        theme: Option<String>,
+        /// Poll interval in milliseconds.
+        #[arg(long, default_value_t = 400)]
+        interval: u64,
+        /// Run one watch pass and exit (useful for CI/scripts).
+        #[arg(long)]
+        once: bool,
+    },
 }
 
 fn main() -> ExitCode {
@@ -636,6 +666,175 @@ fn run(cli: Cli) -> Result<ExitCode> {
                 json,
             )
         }
+        Commands::Watch {
+            input,
+            out_dir,
+            svg,
+            png,
+            pdf,
+            html,
+            scale,
+            fix,
+            strict,
+            theme,
+            interval,
+            once,
+        } => run_watch(
+            &input,
+            &out_dir,
+            svg,
+            png,
+            pdf,
+            html,
+            scale,
+            fix,
+            strict,
+            theme.as_deref(),
+            interval,
+            once,
+        ),
+    }
+}
+
+#[allow(clippy::too_many_arguments)]
+fn run_watch(
+    input: &Path,
+    out_dir: &Path,
+    emit_svg: bool,
+    emit_png: bool,
+    emit_pdf: bool,
+    emit_html: bool,
+    scale: f32,
+    fix: bool,
+    strict: bool,
+    theme: Option<&str>,
+    interval_ms: u64,
+    once: bool,
+) -> Result<ExitCode> {
+    use std::collections::HashMap;
+    use std::time::{Duration, SystemTime};
+
+    let want_svg = emit_svg || (!emit_png && !emit_pdf && !emit_html);
+    std::fs::create_dir_all(out_dir)?;
+    let mut mtimes: HashMap<PathBuf, SystemTime> = HashMap::new();
+
+    if !once {
+        eprintln!(
+            "Watching {} -> {} (poll {}ms; Ctrl+C to stop)",
+            input.display(),
+            out_dir.display(),
+            interval_ms
+        );
+    }
+
+    let mut had_error = false;
+    loop {
+        let targets: Vec<PathBuf> = if input.is_dir() {
+            let mut list: Vec<PathBuf> = std::fs::read_dir(input)?
+                .filter_map(std::result::Result::ok)
+                .map(|e| e.path())
+                .filter(|p| {
+                    p.extension().and_then(|e| e.to_str()).is_some_and(|e| {
+                        matches!(e.to_ascii_lowercase().as_str(), "kdr" | "mmd" | "json")
+                    })
+                })
+                .collect();
+            list.sort();
+            list
+        } else {
+            vec![input.to_path_buf()]
+        };
+
+        for path in targets {
+            let Ok(meta) = std::fs::metadata(&path) else {
+                continue;
+            };
+            let Ok(mtime) = meta.modified() else {
+                continue;
+            };
+            if mtimes.get(&path) == Some(&mtime) {
+                continue;
+            }
+            mtimes.insert(path.clone(), mtime);
+
+            let t0 = Instant::now();
+            let stem = path.file_stem().and_then(|s| s.to_str()).unwrap_or("scene");
+            let ext = path
+                .extension()
+                .and_then(|e| e.to_str())
+                .map(|s| s.to_ascii_lowercase());
+            let render_one = || -> Result<kadro_lint::LintReport> {
+                let src = std::fs::read_to_string(&path)?;
+                let mut doc = parse_auto(&src, ext.as_deref())?;
+                if let Some(th) = theme {
+                    doc.theme = th.to_string();
+                }
+                let (layout, lint) = if fix {
+                    lint_and_fix(&mut doc, 4)?
+                } else {
+                    let l = solve_document(&doc)?;
+                    let r = lint_layout(&l);
+                    (l, r)
+                };
+
+                let opts = SvgOptions::default();
+                let multi = layout.artboards.len() > 1;
+                if want_svg {
+                    for (i, ab) in layout.artboards.iter().enumerate() {
+                        let p =
+                            indexed_path(&out_dir.join(format!("{stem}.svg")), i, &ab.id, multi);
+                        write_file(&p, render_artboard_svg(ab, &opts).as_bytes())?;
+                    }
+                }
+                if emit_png {
+                    for (i, ab) in layout.artboards.iter().enumerate() {
+                        let p =
+                            indexed_path(&out_dir.join(format!("{stem}.png")), i, &ab.id, multi);
+                        let bytes = render_artboard_png(ab, scale, &opts, None)?;
+                        write_file(&p, &bytes)?;
+                    }
+                }
+                if emit_pdf {
+                    let p = out_dir.join(format!("{stem}.pdf"));
+                    let bytes = render_document_pdf(&layout, &opts, None)?;
+                    write_file(&p, &bytes)?;
+                }
+                if emit_html {
+                    let p = out_dir.join(format!("{stem}.html"));
+                    let html_doc = export_standalone_html(&layout, &opts);
+                    write_file(&p, html_doc.as_bytes())?;
+                }
+                Ok(lint)
+            };
+            match render_one() {
+                Ok(lint) => {
+                    if !lint.passed {
+                        had_error = true;
+                    }
+                    eprintln!(
+                        "[watch] {} ({:.1} ms) -> {}",
+                        path.file_name().and_then(|s| s.to_str()).unwrap_or(stem),
+                        t0.elapsed().as_secs_f64() * 1000.0,
+                        lint.format_compact()
+                    );
+                }
+                Err(e) => {
+                    had_error = true;
+                    eprintln!("[watch] error rendering {}: {e}", path.display());
+                }
+            }
+        }
+
+        if once {
+            break;
+        }
+        std::thread::sleep(Duration::from_millis(interval_ms.max(50)));
+    }
+
+    if strict && had_error {
+        Ok(ExitCode::from(1))
+    } else {
+        Ok(ExitCode::SUCCESS)
     }
 }
 

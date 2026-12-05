@@ -86,6 +86,9 @@ artboard "Overview" size=1280x640 pad=40 gap=24 backdrop=dots {
 - `code lang="rust" title="lib.rs" line_numbers=true highlight="2,4-6" size=13 { """...""" }`
 - `tree title="kadro/" items=["crates/", "  kadro-core/ # Scene IR", "Cargo.toml # Workspace"]` — Vector repository file tree with nested guide lines & aligned comments
 - `timeline dir=horizontal|vertical items=[{date:"v1.0", title:"Core", desc:"...", status:"done"}, {date:"v1.1", title:"Widgets", status:"active"}]` — Product release roadmap track
+- `steps dir=horizontal|vertical active=2 items=[{title:"Install", desc:"..."}, {title:"Ship", desc:"..."}]` — Numbered onboarding / workflow stepper
+- `kanban columns=[{title:"In Progress", color:#818cf8, cards:[{title:"Task", tag:"CLI", meta:"3 pts"}]}]` — Multi-column engineering sprint board
+- `quote "Testimonial..." author="Elena" role="Staff Engineer" avatar="EV" color=#818cf8` — Editorial pull-quote card
 - `table headers=["A","B"] rows=[["1","2"]] zebra=true compact=false`
 - `chart type=bar|hbar|line|area|donut|spark|radar|heatmap title="..." labels=[...] values=[...] unit="ms" show_values=true show_grid=true show_legend=false`
   - Multi-series charts: `series=[{name:"v1", values:[10,20], color:#6366f1}, {name:"v2", values:[14,28], color:#10b981}]`

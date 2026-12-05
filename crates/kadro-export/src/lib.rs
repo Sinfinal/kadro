@@ -190,53 +190,104 @@ pub fn export_standalone_html(layout: &LayoutDocument, opts: &SvgOptions) -> Str
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
-<title>{title} — Kadro</title>
+<title>{title} — Kadro Presenter</title>
 <style>
   * {{ box-sizing: border-box; margin: 0; padding: 0; }}
-  body {{ background: #090b12; color: #e2e8f0; font-family: system-ui, -apple-system, sans-serif; height: 100vh; display: flex; flex-direction: column; overflow: hidden; }}
-  header {{ height: 48px; padding: 0 16px; background: #111522; border-bottom: 1px solid #1e263b; display: flex; align-items: center; justify-content: space-between; font-size: 13px; }}
-  .tabs {{ display: flex; gap: 6px; }}
-  button {{ background: #1b2236; color: #cbd5e1; border: 1px solid #2b3550; padding: 5px 11px; border-radius: 7px; cursor: pointer; font-size: 12px; }}
+  body {{ background: #080a10; color: #e2e8f0; font-family: system-ui, -apple-system, sans-serif; height: 100vh; display: flex; flex-direction: column; overflow: hidden; }}
+  header {{ height: 48px; padding: 0 16px; background: #101420; border-bottom: 1px solid #232d45; display: flex; align-items: center; justify-content: space-between; font-size: 13px; flex-shrink: 0; }}
+  .tabs {{ display: flex; gap: 6px; overflow: auto; }}
+  button {{ background: #161c2e; color: #cbd5e1; border: 1px solid #2b3550; padding: 5px 10px; border-radius: 7px; cursor: pointer; font-size: 12px; }}
+  button:hover {{ border-color: #475569; }}
   button.active {{ background: #6366f1; color: #fff; border-color: #818cf8; }}
-  main {{ flex: 1; display: grid; place-items: center; overflow: auto; background-image: radial-gradient(#26304a 1px, transparent 1px); background-size: 20px 20px; padding: 28px; }}
-  #stage {{ transform-origin: center center; transition: transform 120ms ease; box-shadow: 0 24px 70px rgba(0,0,0,0.55); border-radius: 8px; overflow: hidden; }}
+  main {{ flex: 1; display: grid; place-items: center; overflow: hidden; background-image: radial-gradient(#232d45 1px, transparent 1px); background-size: 20px 20px; padding: 24px; position: relative; }}
+  #stage {{ transform-origin: center center; transition: transform 140ms ease; box-shadow: 0 28px 80px rgba(0,0,0,0.65); border-radius: 8px; overflow: hidden; }}
+  .progress {{ height: 3px; background: #161c2e; width: 100%; flex-shrink: 0; }}
+  #bar {{ height: 100%; background: linear-gradient(90deg, #6366f1, #38bdf8); transition: width 180ms ease; width: 0%; }}
+  #gridOverlay {{ position: fixed; inset: 48px 0 0 0; background: rgba(8,10,16,0.95); backdrop-filter: blur(6px); display: none; padding: 28px; overflow: auto; z-index: 20; }}
+  #gridOverlay.open {{ display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 18px; align-content: start; }}
+  .thumb {{ background: #101420; border: 1px solid #232d45; border-radius: 10px; padding: 10px; cursor: pointer; }}
+  .thumb.active {{ border-color: #818cf8; box-shadow: 0 0 0 2px rgba(99,102,241,0.35); }}
+  .thumb svg {{ width: 100%; height: auto; display: block; border-radius: 6px; }}
+  .thumb-lbl {{ font-size: 12px; margin-top: 8px; color: #cbd5e1; display: flex; justify-content: space-between; }}
+  body.present header {{ display: none; }}
 </style>
 </head>
 <body>
 <header>
   <div><strong>Kadro</strong> <span id="meta" style="color:#94a3b8;margin-left:8px;"></span></div>
   <div class="tabs" id="tabs"></div>
-  <div style="display:flex;gap:6px;">
-    <button onclick="setZoom(zoom - 0.15)">−</button>
-    <button onclick="setZoom(1)">100%</button>
-    <button onclick="setZoom(zoom + 0.15)">+</button>
-    <button onclick="downloadSvg()">Download SVG</button>
+  <div style="display:flex;gap:6px;align-items:center;">
+    <button onclick="go(idx - 1)">←</button>
+    <span id="counter" style="font-family:monospace;font-size:12px;color:#94a3b8;">1 / 1</span>
+    <button onclick="go(idx + 1)">→</button>
+    <button onclick="toggleGrid()" title="Slide Overview (G)">Grid (G)</button>
+    <button onclick="toggleFullscreen()" title="Present Fullscreen (F)">Present (F)</button>
+    <button onclick="fit()">Fit</button>
+    <button onclick="downloadSvg()">SVG</button>
   </div>
 </header>
-<main><div id="stage"></div></main>
+<main id="wrap"><div id="stage"></div></main>
+<div class="progress"><div id="bar"></div></div>
+<div id="gridOverlay"></div>
 <script>
 const SLIDES = {data};
-let idx = 0, zoom = 1;
+let idx = 0, zoom = 1, gridOpen = false;
+function fit() {{
+  const s = SLIDES[idx]; if (!s) return;
+  const wrap = document.getElementById('wrap');
+  zoom = Math.min((wrap.clientWidth - 48) / s.width, (wrap.clientHeight - 48) / s.height, 1.5);
+  document.getElementById('stage').style.transform = `scale(${{zoom}})`;
+}}
 function render() {{
   const s = SLIDES[idx]; if (!s) return;
   document.getElementById('stage').innerHTML = s.svg;
   document.getElementById('meta').textContent = `${{s.name}} (${{s.width}}×${{s.height}})`;
-  const tabs = document.getElementById('tabs');
-  tabs.innerHTML = SLIDES.map((sl, i) => `<button class="${{i===idx?'active':''}}" onclick="go(${{i}})">${{sl.name}}</button>`).join('');
+  document.getElementById('counter').textContent = `${{idx + 1}} / ${{SLIDES.length}}`;
+  document.getElementById('bar').style.width = `${{((idx + 1) / Math.max(1, SLIDES.length)) * 100}}%`;
+  document.getElementById('tabs').innerHTML = SLIDES.map((sl, i) => `<button class="${{i===idx?'active':''}}" onclick="go(${{i}})">${{sl.name}}</button>`).join('');
+  fit();
 }}
-function go(i) {{ idx = Math.max(0, Math.min(SLIDES.length - 1, i)); render(); }}
+function go(i) {{ idx = Math.max(0, Math.min(SLIDES.length - 1, i)); gridOpen = false; document.getElementById('gridOverlay').classList.remove('open'); render(); }}
 function setZoom(z) {{ zoom = Math.max(0.25, Math.min(3, z)); document.getElementById('stage').style.transform = `scale(${{zoom}})`; }}
+function toggleGrid() {{
+  gridOpen = !gridOpen;
+  const el = document.getElementById('gridOverlay');
+  el.classList.toggle('open', gridOpen);
+  if (gridOpen) {{
+    el.innerHTML = SLIDES.map((sl, i) => `<div class="thumb ${{i===idx?'active':''}}" onclick="go(${{i}})">${{sl.svg}}<div class="thumb-lbl"><span>${{i+1}}. ${{sl.name}}</span><span>${{sl.width}}×${{sl.height}}</span></div></div>`).join('');
+  }}
+}}
+function toggleFullscreen() {{
+  if (!document.fullscreenElement) {{
+    document.documentElement.requestFullscreen().catch(() => {{}});
+    document.body.classList.add('present');
+  }} else {{
+    document.exitFullscreen().catch(() => {{}});
+    document.body.classList.remove('present');
+  }}
+  setTimeout(fit, 120);
+}}
+document.addEventListener('fullscreenchange', () => {{
+  document.body.classList.toggle('present', !!document.fullscreenElement);
+  setTimeout(fit, 100);
+}});
 function downloadSvg() {{
   const s = SLIDES[idx]; if (!s) return;
   const blob = new Blob([s.svg], {{ type: 'image/svg+xml' }});
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `${{s.id}}.svg`; a.click();
 }}
+window.addEventListener('resize', fit);
 window.addEventListener('keydown', e => {{
-  if (e.key === 'ArrowRight') go(idx + 1);
+  if (e.key === 'ArrowRight' || e.key === ' ') {{ e.preventDefault(); go(idx + 1); }}
   if (e.key === 'ArrowLeft') go(idx - 1);
+  if (e.key === 'Home') go(0);
+  if (e.key === 'End') go(SLIDES.length - 1);
+  if (e.key === 'g' || e.key === 'G') toggleGrid();
+  if (e.key === 'f' || e.key === 'F') toggleFullscreen();
+  if (e.key === 'Escape' && gridOpen) toggleGrid();
   if (e.key === '+' || e.key === '=') setZoom(zoom + 0.1);
   if (e.key === '-') setZoom(zoom - 0.1);
-  if (e.key === '0') setZoom(1);
+  if (e.key === '0') fit();
 }});
 render();
 </script>
@@ -411,6 +462,9 @@ pub fn build_inspect_report(layout: &LayoutDocument) -> InspectReport {
                         NodeKind::Timeline { .. } => "timeline",
                         NodeKind::Tree { .. } => "tree",
                         NodeKind::Stat { .. } => "stat",
+                        NodeKind::Quote { .. } => "quote",
+                        NodeKind::Steps { .. } => "steps",
+                        NodeKind::Kanban { .. } => "kanban",
                     };
                     let contrast_ratio = match &ln.node.kind {
                         NodeKind::Text { typo, .. } => {

@@ -365,6 +365,27 @@ impl<'a> SvgEmitter<'a> {
                 *color,
                 icon.as_deref(),
             ),
+            NodeKind::Quote {
+                text,
+                author,
+                role,
+                avatar,
+                color,
+            } => self.emit_quote(
+                ln,
+                text,
+                author.as_deref(),
+                role.as_deref(),
+                avatar.as_deref(),
+                *color,
+            ),
+            NodeKind::Steps {
+                items,
+                active,
+                horizontal,
+                color,
+            } => self.emit_steps(r, items, *active, *horizontal, *color),
+            NodeKind::Kanban { columns } => self.emit_kanban(r, columns),
         }
 
         for child in &ln.children {
@@ -1980,6 +2001,435 @@ impl<'a> SvgEmitter<'a> {
                 last.1,
                 color_attrs("fill", accent)
             ));
+        }
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn emit_quote(
+        &mut self,
+        ln: &LayoutNode,
+        text: &str,
+        author: Option<&str>,
+        role: Option<&str>,
+        avatar: Option<&str>,
+        color: Option<Color>,
+    ) {
+        let r = ln.rect;
+        let st = &ln.node.style;
+        let accent = color.unwrap_or(self.theme.accent);
+        let rad = if st.radius > 0.0 {
+            st.radius
+        } else {
+            self.theme.default_radius
+        };
+        let fill = if st.fill.is_none() {
+            Paint::solid(self.theme.surface)
+        } else {
+            st.fill.clone()
+        };
+        let border = st.stroke.unwrap_or(self.theme.border);
+        let fill_attr = self.paint_fill_attrs(&fill);
+
+        if let Some(sh) = st.shadow {
+            self.emit_soft_shadow(r, rad, sh);
+        }
+        self.body.push_str(&format!(
+            r#"<rect x="{:.1}" y="{:.1}" width="{:.1}" height="{:.1}" rx="{rad:.1}" {fill_attr} {} stroke-width="1.1"/>"#,
+            r.x,
+            r.y,
+            r.w,
+            r.h,
+            color_attrs("stroke", border)
+        ));
+
+        // Left editorial stripe
+        let cid = self.next_def_id("qclip");
+        self.defs.push_str(&format!(
+            r#"<clipPath id="{cid}"><rect x="{:.1}" y="{:.1}" width="{:.1}" height="{:.1}" rx="{rad:.1}"/></clipPath>"#,
+            r.x, r.y, r.w, r.h
+        ));
+        self.body.push_str(&format!(
+            r#"<rect x="{:.1}" y="{:.1}" width="4" height="{:.1}" {} clip-path="url(#{cid})"/>"#,
+            r.x,
+            r.y,
+            r.h,
+            color_attrs("fill", accent)
+        ));
+
+        // Subtle decorative oversized opening quote mark
+        self.body.push_str(&format!(
+            r#"<text x="{:.1}" y="{:.1}" font-family="{}" font-size="52" font-weight="700" {}>“</text>"#,
+            r.x + 18.0,
+            r.y + 44.0,
+            css_font_family(FontFamily::Serif),
+            color_attrs("fill", accent.with_alpha(0.28))
+        ));
+
+        let inner_w = (r.w - 44.0).max(100.0);
+        let wrapped = wrap_text(
+            text,
+            16.0,
+            FontFamily::Sans,
+            500,
+            1.5,
+            0.0,
+            Some(inner_w),
+            None,
+        );
+        let mut cur_y = r.y + 38.0;
+        for line in &wrapped.lines {
+            self.body.push_str(&format!(
+                r#"<text x="{:.1}" y="{cur_y:.1}" font-family="{}" font-size="16" font-weight="500" font-style="italic" {}>{}</text>"#,
+                r.x + 26.0,
+                css_font_family(FontFamily::Sans),
+                color_attrs("fill", self.theme.text_primary),
+                escape_xml(line)
+            ));
+            cur_y += 24.0;
+        }
+
+        if let Some(auth) = author {
+            let ay = (r.bottom() - 28.0).max(cur_y + 12.0);
+            let mut tx = r.x + 26.0;
+            let initials = avatar.map(ToString::to_string).unwrap_or_else(|| {
+                auth.split_whitespace()
+                    .filter_map(|w| w.chars().next())
+                    .take(2)
+                    .collect::<String>()
+                    .to_uppercase()
+            });
+            if !initials.is_empty() {
+                let av_rect = Rect::new(tx, ay - 15.0, 30.0, 30.0);
+                self.emit_avatar(av_rect, &initials, accent, None);
+                tx += 40.0;
+            }
+            self.body.push_str(&format!(
+                r#"<text x="{tx:.1}" y="{:.1}" font-family="{}" font-size="13.5" font-weight="700" {}>{}</text>"#,
+                if role.is_some() { ay - 2.0 } else { ay + 4.0 },
+                css_font_family(FontFamily::Sans),
+                color_attrs("fill", self.theme.text_primary),
+                escape_xml(auth)
+            ));
+            if let Some(rl) = role {
+                self.body.push_str(&format!(
+                    r#"<text x="{tx:.1}" y="{:.1}" font-family="{}" font-size="12" {}>{}</text>"#,
+                    ay + 14.0,
+                    css_font_family(FontFamily::Sans),
+                    color_attrs("fill", self.theme.text_muted),
+                    escape_xml(rl)
+                ));
+            }
+        }
+    }
+
+    fn emit_steps(
+        &mut self,
+        r: Rect,
+        items: &[StepItem],
+        active: Option<usize>,
+        horizontal: bool,
+        color: Option<Color>,
+    ) {
+        if items.is_empty() {
+            return;
+        }
+        let accent = color.unwrap_or(self.theme.accent);
+        let n = items.len();
+        let active_idx = active.map(|a| a.saturating_sub(1));
+
+        if horizontal {
+            let col_w = r.w / n as f32;
+            let cy = r.y + 22.0;
+            for i in 0..n.saturating_sub(1) {
+                let x1 = r.x + (i as f32 + 0.5) * col_w + 18.0;
+                let x2 = r.x + (i as f32 + 1.5) * col_w - 18.0;
+                if x2 > x1 {
+                    let completed = active_idx.is_some_and(|a| i < a);
+                    let rail_c = if completed {
+                        self.theme.success
+                    } else {
+                        self.theme.border_strong
+                    };
+                    self.body.push_str(&format!(
+                        r#"<line x1="{x1:.1}" y1="{cy:.1}" x2="{x2:.1}" y2="{cy:.1}" {} stroke-width="2" stroke-linecap="round"/>"#,
+                        color_attrs("stroke", rail_c)
+                    ));
+                }
+            }
+            for (i, item) in items.iter().enumerate() {
+                let cx = r.x + (i as f32 + 0.5) * col_w;
+                let is_done = active_idx.is_some_and(|a| i < a);
+                let is_active = active_idx.is_none_or(|a| i == a);
+                let badge_col = if is_done {
+                    self.theme.success
+                } else if is_active {
+                    accent
+                } else {
+                    self.theme.surface_alt
+                };
+                if is_active && active_idx.is_some() {
+                    self.body.push_str(&format!(
+                        r#"<circle cx="{cx:.1}" cy="{cy:.1}" r="20" {}/>"#,
+                        color_attrs("fill", accent.with_alpha(0.20))
+                    ));
+                }
+                self.body.push_str(&format!(
+                    r#"<circle cx="{cx:.1}" cy="{cy:.1}" r="14.5" {} {} stroke-width="1.5"/>"#,
+                    color_attrs("fill", badge_col),
+                    color_attrs(
+                        "stroke",
+                        if is_done || is_active {
+                            badge_col
+                        } else {
+                            self.theme.border_strong
+                        }
+                    )
+                ));
+                if is_done {
+                    self.body.push_str(&format!(
+                        r#"<path d="M {:.1} {:.1} l 3.8 3.8 l 6.8 -7.2" fill="none" {} stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>"#,
+                        cx - 5.2,
+                        cy + 0.3,
+                        color_attrs("stroke", badge_col.contrast_text())
+                    ));
+                } else {
+                    let num_fg = if is_active {
+                        badge_col.contrast_text()
+                    } else {
+                        self.theme.text_muted
+                    };
+                    self.body.push_str(&format!(
+                        r#"<text x="{cx:.1}" y="{:.1}" text-anchor="middle" font-family="{}" font-size="12.5" font-weight="700" {}>{}</text>"#,
+                        cy + 4.4,
+                        css_font_family(FontFamily::Mono),
+                        color_attrs("fill", num_fg),
+                        i + 1
+                    ));
+                }
+
+                let inner_w = (col_w - 18.0).max(60.0);
+                self.body.push_str(&format!(
+                    r#"<text x="{cx:.1}" y="{:.1}" text-anchor="middle" font-family="{}" font-size="14" font-weight="700" {}>{}</text>"#,
+                    cy + 36.0,
+                    css_font_family(FontFamily::Sans),
+                    color_attrs("fill", self.theme.text_primary),
+                    escape_xml(&item.title)
+                ));
+                if let Some(ref d) = item.desc {
+                    let dw = wrap_text(
+                        d,
+                        12.0,
+                        FontFamily::Sans,
+                        400,
+                        1.35,
+                        0.0,
+                        Some(inner_w),
+                        Some(2),
+                    );
+                    for (li, line) in dw.lines.iter().enumerate() {
+                        self.body.push_str(&format!(
+                            r#"<text x="{cx:.1}" y="{:.1}" text-anchor="middle" font-family="{}" font-size="12" {}>{}</text>"#,
+                            cy + 56.0 + li as f32 * 16.5,
+                            css_font_family(FontFamily::Sans),
+                            color_attrs("fill", self.theme.text_secondary),
+                            escape_xml(line)
+                        ));
+                    }
+                }
+            }
+        } else {
+            let row_h = (r.h / n as f32).max(58.0);
+            let cx = r.x + 20.0;
+            if n > 1 {
+                self.body.push_str(&format!(
+                    r#"<line x1="{cx:.1}" y1="{:.1}" x2="{cx:.1}" y2="{:.1}" {} stroke-width="2"/>"#,
+                    r.y + 22.0,
+                    r.y + (n - 1) as f32 * row_h + 22.0,
+                    color_attrs("stroke", self.theme.border_strong)
+                ));
+            }
+            for (i, item) in items.iter().enumerate() {
+                let cy = r.y + i as f32 * row_h + 22.0;
+                let is_done = active_idx.is_some_and(|a| i < a);
+                let is_active = active_idx.is_none_or(|a| i == a);
+                let badge_col = if is_done {
+                    self.theme.success
+                } else if is_active {
+                    accent
+                } else {
+                    self.theme.surface_alt
+                };
+                self.body.push_str(&format!(
+                    r#"<circle cx="{cx:.1}" cy="{cy:.1}" r="13.5" {} {} stroke-width="1.5"/>"#,
+                    color_attrs("fill", badge_col),
+                    color_attrs("stroke", self.theme.canvas_bg)
+                ));
+                self.body.push_str(&format!(
+                    r#"<text x="{cx:.1}" y="{:.1}" text-anchor="middle" font-family="{}" font-size="12" font-weight="700" {}>{}</text>"#,
+                    cy + 4.2,
+                    css_font_family(FontFamily::Mono),
+                    color_attrs("fill", if is_done || is_active { badge_col.contrast_text() } else { self.theme.text_muted }),
+                    i + 1
+                ));
+                self.body.push_str(&format!(
+                    r#"<text x="{:.1}" y="{:.1}" font-family="{}" font-size="14.5" font-weight="700" {}>{}</text>"#,
+                    cx + 26.0,
+                    cy + 4.0,
+                    css_font_family(FontFamily::Sans),
+                    color_attrs("fill", self.theme.text_primary),
+                    escape_xml(&item.title)
+                ));
+                if let Some(ref d) = item.desc {
+                    self.body.push_str(&format!(
+                        r#"<text x="{:.1}" y="{:.1}" font-family="{}" font-size="12.5" {}>{}</text>"#,
+                        cx + 26.0,
+                        cy + 23.0,
+                        css_font_family(FontFamily::Sans),
+                        color_attrs("fill", self.theme.text_secondary),
+                        escape_xml(d)
+                    ));
+                }
+            }
+        }
+    }
+
+    fn emit_kanban(&mut self, r: Rect, columns: &[KanbanColumn]) {
+        if columns.is_empty() {
+            return;
+        }
+        let gap = 16.0f32;
+        let n = columns.len();
+        let col_w = ((r.w - gap * (n.saturating_sub(1)) as f32) / n as f32).max(120.0);
+
+        for (ci, col) in columns.iter().enumerate() {
+            let x = r.x + ci as f32 * (col_w + gap);
+            let accent = col
+                .color
+                .unwrap_or(self.theme.chart_palette[ci % self.theme.chart_palette.len()]);
+
+            // Column container
+            self.body.push_str(&format!(
+                r#"<rect x="{x:.1}" y="{:.1}" width="{col_w:.1}" height="{:.1}" rx="12" {} {} stroke-width="1"/>"#,
+                r.y,
+                r.h,
+                color_attrs("fill", self.theme.surface_alt.with_alpha(if self.theme.dark { 0.55 } else { 0.7 })),
+                color_attrs("stroke", self.theme.border)
+            ));
+
+            // Column header bar
+            self.body.push_str(&format!(
+                r#"<circle cx="{:.1}" cy="{:.1}" r="5" {}/>"#,
+                x + 18.0,
+                r.y + 24.0,
+                color_attrs("fill", accent)
+            ));
+            self.body.push_str(&format!(
+                r#"<text x="{:.1}" y="{:.1}" font-family="{}" font-size="13.5" font-weight="700" {}>{}</text>"#,
+                x + 30.0,
+                r.y + 28.5,
+                css_font_family(FontFamily::Sans),
+                color_attrs("fill", self.theme.text_primary),
+                escape_xml(&col.title)
+            ));
+            let cnt = col.cards.len().to_string();
+            let cw = measure_line_width(&cnt, 11.0, FontFamily::Mono, 700, 0.0) + 14.0;
+            self.body.push_str(&format!(
+                r#"<rect x="{:.1}" y="{:.1}" width="{cw:.1}" height="20" rx="10" {}/>"#,
+                x + col_w - 14.0 - cw,
+                r.y + 14.0,
+                color_attrs("fill", accent.with_alpha(0.16))
+            ));
+            self.body.push_str(&format!(
+                r#"<text x="{:.1}" y="{:.1}" text-anchor="middle" font-family="{}" font-size="11" font-weight="700" {}>{cnt}</text>"#,
+                x + col_w - 14.0 - cw * 0.5,
+                r.y + 27.5,
+                css_font_family(FontFamily::Mono),
+                color_attrs("fill", accent.ensure_contrast(self.theme.surface_alt, 4.5))
+            ));
+
+            // Cards inside column
+            let mut cy = r.y + 48.0;
+            let card_w = (col_w - 20.0).max(80.0);
+            for card in &col.cards {
+                let c_accent = card.color.unwrap_or(accent);
+                let title_w = (card_w - 28.0).max(50.0);
+                let tw = wrap_text(
+                    &card.title,
+                    13.0,
+                    FontFamily::Sans,
+                    600,
+                    1.35,
+                    0.0,
+                    Some(title_w),
+                    Some(2),
+                );
+                let has_footer = card.tag.is_some() || card.meta.is_some();
+                let card_h = 24.0
+                    + tw.lines.len().max(1) as f32 * 18.0
+                    + if has_footer { 26.0 } else { 4.0 };
+                if cy + card_h > r.bottom() - 8.0 {
+                    break;
+                }
+                let cx = x + 10.0;
+                self.body.push_str(&format!(
+                    r#"<rect x="{cx:.1}" y="{cy:.1}" width="{card_w:.1}" height="{card_h:.1}" rx="9" {} {} stroke-width="1"/>"#,
+                    color_attrs("fill", self.theme.surface),
+                    color_attrs("stroke", self.theme.border)
+                ));
+                let cid = self.next_def_id("kclip");
+                self.defs.push_str(&format!(
+                    r#"<clipPath id="{cid}"><rect x="{cx:.1}" y="{cy:.1}" width="{card_w:.1}" height="{card_h:.1}" rx="9"/></clipPath>"#
+                ));
+                self.body.push_str(&format!(
+                    r#"<rect x="{cx:.1}" y="{cy:.1}" width="3.5" height="{card_h:.1}" {} clip-path="url(#{cid})"/>"#,
+                    color_attrs("fill", c_accent)
+                ));
+
+                for (li, line) in tw.lines.iter().enumerate() {
+                    self.body.push_str(&format!(
+                        r#"<text x="{:.1}" y="{:.1}" font-family="{}" font-size="13" font-weight="600" {}>{}</text>"#,
+                        cx + 14.0,
+                        cy + 23.0 + li as f32 * 18.0,
+                        css_font_family(FontFamily::Sans),
+                        color_attrs("fill", self.theme.text_primary),
+                        escape_xml(line)
+                    ));
+                }
+
+                if has_footer {
+                    let fy = cy + card_h - 14.0;
+                    if let Some(ref tag) = card.tag {
+                        let tw_px =
+                            measure_line_width(tag, 10.5, FontFamily::Mono, 600, 0.0) + 12.0;
+                        let tag_fg = c_accent.ensure_contrast(self.theme.surface, 4.5);
+                        self.body.push_str(&format!(
+                            r#"<rect x="{:.1}" y="{:.1}" width="{tw_px:.1}" height="18" rx="9" {}/>"#,
+                            cx + 14.0,
+                            fy - 12.0,
+                            color_attrs("fill", c_accent.with_alpha(0.15))
+                        ));
+                        self.body.push_str(&format!(
+                            r#"<text x="{:.1}" y="{:.1}" font-family="{}" font-size="10.5" font-weight="600" {}>{}</text>"#,
+                            cx + 20.0,
+                            fy + 0.5,
+                            css_font_family(FontFamily::Mono),
+                            color_attrs("fill", tag_fg),
+                            escape_xml(tag)
+                        ));
+                    }
+                    if let Some(ref meta) = card.meta {
+                        self.body.push_str(&format!(
+                            r#"<text x="{:.1}" y="{:.1}" text-anchor="end" font-family="{}" font-size="11" {}>{}</text>"#,
+                            cx + card_w - 12.0,
+                            fy + 0.5,
+                            css_font_family(FontFamily::Mono),
+                            color_attrs("fill", self.theme.text_muted),
+                            escape_xml(meta)
+                        ));
+                    }
+                }
+                cy += card_h + 10.0;
+            }
         }
     }
 

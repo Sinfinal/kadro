@@ -1,0 +1,42 @@
+theme "obsidian"
+
+artboard "Engineering Sprint Board" size=1280x720 pad=42 gap=20 backdrop=dots {
+  row justify=between align=center {
+    col gap=4 {
+      badge "SPRINT 42 • Q4 DELIVERY" icon="layers" color=#a5b4fc
+      text "Kadro Core & Ecosystem Delivery" size=28 weight=700
+    }
+    badge "8 / 11 Completed" icon="check-circle" color=#34d399
+  }
+
+  kanban grow=1 columns=[
+    {
+      title: "Backlog",
+      color: #94a3b8,
+      cards: [
+        { title: "Figma REST Import Bridge", tag: "Import", meta: "2 pts" },
+        { title: "Interactive SVG Hover Tooltips", tag: "Web", meta: "3 pts" },
+        { title: "Multi-theme Brand Kit Presets", tag: "Design", meta: "2 pts" },
+      ]
+    },
+    {
+      title: "In Progress",
+      color: #818cf8,
+      cards: [
+        { title: "VS Code TextMate Grammar & Snippets", tag: "DX", meta: "3 pts", color: #38bdf8 },
+        { title: "Markdown Fence Auto-Embedder CLI", tag: "CLI", meta: "5 pts", color: #818cf8 },
+      ]
+    },
+    {
+      title: "Shipped",
+      color: #34d399,
+      cards: [
+        { title: "Pure-Rust WASM Playground on Pages", tag: "v1.2", meta: "10.5 ms", color: #34d399 },
+        { title: "Streamable HTTP MCP Transport", tag: "v1.3", meta: "5 tools", color: #34d399 },
+        { title: "CJK Kinsoku Shori Line Breaking", tag: "v1.3", meta: "58 tests", color: #34d399 },
+      ]
+    },
+  ]
+
+  quote "Replacing headless Chromium with Kadro cut our docs diagram CI job from 48 seconds to 1.4 seconds — with zero visual regressions." author="Elena Vance" role="Staff Infrastructure Engineer" avatar="EV" color=#818cf8
+}

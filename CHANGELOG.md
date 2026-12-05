@@ -2,6 +2,19 @@
 
 All notable changes to **Kadro** will be documented in this file.
 
+## [1.4.0] - 2026-12-06
+
+### Added
+- **3 New Product & Editorial Widgets**:
+  - `kanban`: Multi-column engineering Kanban / sprint board with colored headers, count badges, priority accent bars, tags, and meta labels.
+  - `steps`: Numbered horizontal or vertical process stepper / onboarding flow with completed checkmarks and active highlight halo.
+  - `quote`: Editorial pull-quote / testimonial card with decorative opening quote glyph, attribution, role, and gradient avatar.
+- **Reusable GitHub Action (`action.yml`)**: Drop `uses: Sinfinal/kadro@v1.4.0` into any CI pipeline to render `.kdr`/`.mmd` diagrams and gate PRs with `--strict` visual lint.
+- **1-Line SHA256-Verified Installers (`scripts/install.sh` & `scripts/install.ps1`)**: Zero-Rust installation for Linux, macOS (arm64 & x86_64), and Windows with automatic `SHA256SUMS.txt` verification.
+- **Headless Live File Watcher (`kadro watch`)**: Polls file/directory mtimes and incrementally re-renders modified `.kdr`/`.mmd` files to SVG/PNG/PDF/HTML on save (`--once` for CI).
+- **Fullscreen Slide Presenter Mode (`--html`)**: Standalone HTML exports now include auto-fit viewport scaling, fullscreen presentation mode (`F`), slide overview grid (`G`), progress bar, and full keyboard slide controls (`←`/`→`/`Space`/`Home`/`End`).
+- **2 New Built-in Templates (`kanban-sprint`, `onboarding-flow`)**: Expanding built-in templates to 17.
+
 ## [1.3.0] - 2026-12-06
 
 ### Added
