@@ -2,6 +2,15 @@
 
 All notable changes to **Kadro** will be documented in this file.
 
+## [2.1.0] - 2026-12-06
+
+### Added
+- **1-Command Brand Kit & Style-Guide Generator (`kadro brand`)**: Scaffolds a reusable `brand.json`, exports `:root` + Tailwind v4 `@theme` CSS tokens (`--css`), and renders a publication-grade WCAG 2.1 Brand Style Guide swatch card (`--preview` / `--svg`) with exact contrast ratios and live semantic badge previews.
+- **Local Live Studio 2.1 Parity Overhaul (`crates/kadro-studio`)**: Upgraded `kadro serve` HTML UI & APIs to full parity with Playground 2.0 — clean single-row header, quick Theme Swatch Dots, live Brand Accent color picker (`brand_accent`), `A11y` interactive SVG toggle (`interactive`), 1-click `Format` button (`/api/format`), unified Mermaid + Graphviz DOT import modal (`/api/import/mermaid` & `/api/import/dot`), compact `Export ▾` menu, and built-in SSIM visual diff heatmap overlay.
+
+### Improved
+- **Single-Row Canvas Toolbar at 1440×900 (`web/index.html`)**: Tightened artboard tab truncation (`max-width: 152px`) and theme swatch sizing (`11px`) so both `<header>` and `.canvas-bar` remain cleanly on a single row at 1440×900 even with Brand Accent reset active.
+
 ## [2.0.0] - 2026-12-06
 
 ### Added

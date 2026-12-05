@@ -105,7 +105,7 @@ Reproducible via `kadro bench --iterations 15` (see full 20-template breakdown i
   </tr>
   <tr>
     <td width="50%"><img src="assets/showcase/brand-kit-v2.png" alt="Kadro v2.0 Custom Brand Kits" /><br/><sub><b>Custom Brand Kits (<code>v2.0</code>)</b> — inline <code>theme "obsidian" { accent = #f97316 }</code> &amp; <code>--brand brand.json</code></sub></td>
-    <td width="50%"><img src="assets/showcase/release-poster.png" alt="Product Release Announcement Poster" /><br/><sub><b>Release Posters &amp; Interactive SVG</b> — 175 icons, steppers, QR codes &amp; <code>--interactive</code> tooltips</sub></td>
+    <td width="50%"><img src="assets/showcase/brand-styleguide.png" alt="1-Command Brand Style Guide" /><br/><sub><b>1-Command Brand Style Guides (<code>kadro brand</code>)</b> — swatches, WCAG ratios &amp; Tailwind v4 tokens</sub></td>
   </tr>
 </table>
 
@@ -234,7 +234,7 @@ kadro diff baseline.png candidate.png --out diff-heatmap.png --threshold 0.995
 - **Reusable GitHub Action**: Drop directly into `.github/workflows/diagrams.yml`:
 
 ```yaml
-- uses: Sinfinal/kadro@v2.0.0
+- uses: Sinfinal/kadro@v2.1.0
   with:
     input: docs/diagrams/
     out-dir: docs/assets/
@@ -298,6 +298,7 @@ Read https://raw.githubusercontent.com/Sinfinal/kadro/main/docs/agent-setup.md a
 | `kadro eval` | Pipe `.kdr` from stdin or `-e "..."` directly to files or SVG stdout |
 | `kadro fmt <files>` | Canonical 2-space `.kdr` formatter preserving comments & triple-quoted blocks (`--write`, `--check`) |
 | `kadro themes <file>` | Render one scene side-by-side across chosen (or `all` 12) themes into a vector/PNG comparison grid |
+| `kadro brand` | Scaffold a reusable `brand.json`, Tailwind v4 CSS tokens, and a live WCAG Brand Style Guide card |
 | `kadro og` | Generate 1200×630 OpenGraph / social cards with KPI stats & vector QR codes in 1 command |
 | `kadro chart <data>` | Plot single- or multi-series vector charts (`bar`/`line`/`area`/`donut`/`radar`/etc.) from CSV or JSON |
 | `kadro md <file.md>` | Extract, render, lint, and idempotently embed ```` ```kadro ```` blocks directly inside Markdown docs |

@@ -1,3 +1,4 @@
+mod brand_cli;
 mod chart_cli;
 mod completions;
 mod doctor_cli;
@@ -289,6 +290,48 @@ struct ThemesArgs {
     json: bool,
 }
 
+#[derive(Args)]
+struct BrandArgs {
+    /// Brand display name for the generated style-guide card.
+    #[arg(long, default_value = "My Brand")]
+    name: String,
+    /// Base Kadro theme to inherit from (`obsidian`, `paper`, `linear`, `blueprint`, etc.).
+    #[arg(long, default_value = "obsidian")]
+    base: String,
+    /// Primary brand accent hex color (e.g. `#f97316`).
+    #[arg(long, default_value = "#6366f1")]
+    accent: String,
+    /// Optional secondary accent hex color.
+    #[arg(long)]
+    accent_alt: Option<String>,
+    /// Optional card surface hex color.
+    #[arg(long)]
+    surface: Option<String>,
+    /// Optional canvas background hex color.
+    #[arg(long)]
+    bg: Option<String>,
+    /// Optional border hairline hex color.
+    #[arg(long)]
+    border: Option<String>,
+    /// Optional default card corner radius (px).
+    #[arg(long)]
+    radius: Option<f32>,
+    /// Output path for reusable `brand.json` (pass to `kadro render --brand`).
+    #[arg(short, long)]
+    out: Option<PathBuf>,
+    /// Optional output path for `:root` + Tailwind v4 `@theme` CSS tokens.
+    #[arg(long)]
+    css: Option<PathBuf>,
+    /// Optional output path for Brand Style Guide preview PNG.
+    #[arg(long)]
+    preview: Option<PathBuf>,
+    /// Optional output path for Brand Style Guide preview SVG.
+    #[arg(long)]
+    svg: Option<PathBuf>,
+    #[arg(long, default_value_t = 1.5)]
+    scale: f32,
+}
+
 #[derive(Subcommand)]
 enum Commands {
     /// Render a .kdr / .json / .yaml / Mermaid / DOT file to SVG, Retina PNG, PDF, HTML, TSX, or W3C tokens.
@@ -413,6 +456,8 @@ enum Commands {
         /// Target shell (`bash`, `zsh`, `fish`, `powershell`).
         shell: String,
     },
+    /// Scaffold a reusable `brand.json` Brand Kit, CSS/Tailwind v4 tokens, and a live WCAG swatch style-guide card.
+    Brand(Box<BrandArgs>),
 }
 
 fn main() -> ExitCode {
@@ -511,7 +556,66 @@ fn run(cli: Cli) -> Result<ExitCode> {
             }
             Err(msg) => Err(KadroError::Other(msg)),
         },
+        Commands::Brand(a) => cmd_brand(*a),
     }
+}
+
+#[inline(never)]
+fn cmd_brand(a: BrandArgs) -> Result<ExitCode> {
+    let (resolved, ov, json_val) = brand_cli::build_brand_kit(
+        &a.base,
+        &a.accent,
+        a.accent_alt.as_deref(),
+        a.surface.as_deref(),
+        a.bg.as_deref(),
+        a.border.as_deref(),
+        a.radius,
+    )?;
+
+    let pretty_json = serde_json::to_string_pretty(&json_val)?;
+    if let Some(ref p) = a.out {
+        write_file(p, pretty_json.as_bytes())?;
+        eprintln!("Wrote Brand Kit -> {}", p.display());
+    } else if a.css.is_none() && a.preview.is_none() && a.svg.is_none() {
+        println!("{pretty_json}");
+        return Ok(ExitCode::SUCCESS);
+    }
+
+    if let Some(ref p) = a.css {
+        let doc = Document {
+            theme: resolved.name.clone(),
+            theme_overrides: ov.clone(),
+            ..Document::default()
+        };
+        write_file(p, export_css_tokens(&doc).as_bytes())?;
+        eprintln!("Wrote CSS / Tailwind v4 tokens -> {}", p.display());
+    }
+
+    if a.preview.is_some() || a.svg.is_some() {
+        let kdr = brand_cli::generate_brand_preview_kdr(&a.name, &resolved, &ov);
+        return run_render_pipeline(
+            &kdr,
+            Some("kdr"),
+            a.svg,
+            a.preview,
+            None,
+            None,
+            None,
+            None,
+            None,
+            a.scale,
+            None,
+            None,
+            true,
+            false,
+            false,
+            false,
+            None,
+            false,
+        );
+    }
+
+    Ok(ExitCode::SUCCESS)
 }
 
 #[inline(never)]

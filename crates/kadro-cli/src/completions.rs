@@ -24,6 +24,7 @@ const SUBCOMMANDS: &[&str] = &[
     "doctor",
     "bench",
     "completions",
+    "brand",
 ];
 
 /// Generate shell tab-completion scripts dynamically from Kadro's live commands, themes, and templates.

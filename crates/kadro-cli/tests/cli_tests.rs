@@ -489,5 +489,46 @@ fn cli_strict_lint_failure_diff_threshold_failure_and_batch() {
     let bcss = std::fs::read_to_string(&brand_css).unwrap();
     assert!(bcss.contains("--kadro-accent: #f97316;") && bcss.contains("--kadro-radius: 18px;"));
 
+    // 12. `kadro brand` 1-command Brand Kit scaffolder + CSS + WCAG preview SVG
+    let gen_brand = dir.join("acme.json");
+    let gen_css = dir.join("acme.css");
+    let gen_svg = dir.join("acme-guide.svg");
+    let brand_gen_st = kadro_bin()
+        .args([
+            "brand",
+            "--name",
+            "Acme Cloud",
+            "--base",
+            "obsidian",
+            "--accent",
+            "#ec4899",
+            "--radius",
+            "16",
+            "--out",
+            gen_brand.to_str().unwrap(),
+            "--css",
+            gen_css.to_str().unwrap(),
+            "--svg",
+            gen_svg.to_str().unwrap(),
+        ])
+        .status()
+        .unwrap();
+    assert!(brand_gen_st.success());
+    assert!(
+        std::fs::read_to_string(&gen_brand)
+            .unwrap()
+            .contains("#ec4899")
+    );
+    assert!(
+        std::fs::read_to_string(&gen_css)
+            .unwrap()
+            .contains("--kadro-accent: #ec4899;")
+    );
+    assert!(
+        std::fs::read_to_string(&gen_svg)
+            .unwrap()
+            .contains("Acme Cloud")
+    );
+
     let _ = std::fs::remove_dir_all(&dir);
 }
