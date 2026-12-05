@@ -43,7 +43,7 @@ artboard "Quarterly Engineering Report" size=1280x740 pad=44 gap=22 backdrop=dot
   row gap=20 grow=1 {
     card pad=20 gap=10 grow=2 border=#e2e8f0 shadow=sm {
       text "Monthly Agent Render Volume vs Error Rate" size=16 weight=700
-      chart type=line labels=["Jul","Aug","Sep","Oct","Nov","Dec"] series=[{name:"Kadro", values:[18,32,54,78,112,148], color:#4f46e5}, {name:"Legacy", values:[45,42,35,24,12,4], color:#94a3b8}] show_grid=true show_values=true
+      chart type=line labels=["Jul", "Aug", "Sep", "Oct", "Nov", "Dec"] series=[{name:"Kadro", values:[18, 32, 54, 78, 112, 148], color:#4f46e5}, {name:"Legacy", values:[45, 42, 35, 24, 12, 4], color:#94a3b8}] show_grid=true show_values=true
     }
     card pad=20 gap=12 grow=1 border=#e2e8f0 shadow=sm {
       text "Compliance Breakdown" size=16 weight=700

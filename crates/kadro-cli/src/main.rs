@@ -1,4 +1,5 @@
 mod chart_cli;
+mod completions;
 mod doctor_cli;
 mod md;
 mod themes_cli;
@@ -67,6 +68,9 @@ struct RenderArgs {
     /// Overlay bounding boxes and lint annotations on output.
     #[arg(long)]
     debug: bool,
+    /// Emit W3C ARIA accessibility metadata, pure-CSS hover focus, and native SVG hover tooltips.
+    #[arg(long)]
+    interactive: bool,
     /// Optional custom font directory (.ttf/.otf).
     #[arg(long)]
     font_dir: Option<PathBuf>,
@@ -100,6 +104,9 @@ struct EvalArgs {
     strict: bool,
     #[arg(long)]
     debug: bool,
+    /// Emit W3C ARIA accessibility metadata, pure-CSS hover focus, and native SVG hover tooltips.
+    #[arg(long)]
+    interactive: bool,
     #[arg(long)]
     json: bool,
 }
@@ -395,6 +402,11 @@ enum Commands {
         #[arg(long)]
         json: bool,
     },
+    /// Generate shell tab-completion scripts (`bash`, `zsh`, `fish`, or `powershell`).
+    Completions {
+        /// Target shell (`bash`, `zsh`, `fish`, `powershell`).
+        shell: String,
+    },
 }
 
 fn main() -> ExitCode {
@@ -486,6 +498,13 @@ fn run(cli: Cli) -> Result<ExitCode> {
         } => run_fmt(&inputs, write, check),
         Commands::Themes(a) => cmd_themes(*a),
         Commands::Doctor { json } => doctor_cli::run_doctor(json),
+        Commands::Completions { shell } => match completions::generate_completions(&shell) {
+            Ok(script) => {
+                print!("{script}");
+                Ok(ExitCode::SUCCESS)
+            }
+            Err(msg) => Err(KadroError::Other(msg)),
+        },
     }
 }
 
@@ -507,6 +526,7 @@ fn cmd_render(a: RenderArgs) -> Result<ExitCode> {
         a.fix,
         a.strict,
         a.debug,
+        a.interactive,
         a.font_dir.as_deref(),
         a.json,
     )
@@ -537,6 +557,7 @@ fn cmd_eval(a: EvalArgs) -> Result<ExitCode> {
         a.fix,
         a.strict,
         a.debug,
+        a.interactive,
         None,
         a.json,
     )
@@ -838,6 +859,7 @@ fn cmd_og(a: OgArgs) -> Result<ExitCode> {
         true,
         false,
         false,
+        false,
         None,
         a.json,
     )
@@ -873,6 +895,7 @@ fn cmd_chart(a: ChartArgs) -> Result<ExitCode> {
         a.scale,
         Some(a.theme),
         true,
+        false,
         false,
         false,
         None,
@@ -1262,6 +1285,7 @@ fn run_render_pipeline(
     fix: bool,
     strict: bool,
     debug: bool,
+    interactive: bool,
     font_dir: Option<&Path>,
     json_out: bool,
 ) -> Result<ExitCode> {
@@ -1288,6 +1312,7 @@ fn run_render_pipeline(
         } else {
             Vec::new()
         },
+        interactive,
     };
 
     let mut outputs = Vec::new();

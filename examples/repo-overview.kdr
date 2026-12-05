@@ -44,7 +44,7 @@ kadro init roadmap -o plan.kdr
 kadro render plan.kdr --fix --png plan.png
 kadro og --title "Kadro v1.1" --png og.png
 kadro serve plan.kdr --port 7744
-"""
+        """
       }
 
       callout type=info title="Universal Mermaid Upgrade" text="Import flowchart, sequenceDiagram, erDiagram, and stateDiagram-v2 directly into themed .kdr scenes."

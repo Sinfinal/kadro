@@ -107,3 +107,27 @@ fn renders_all_8_chart_types_including_edge_cases() {
     let png = render_artboard_png(&layout.artboards[0], 1.0, &SvgOptions::default(), None).unwrap();
     assert!(png.len() > 2000);
 }
+
+#[test]
+fn interactive_svg_emits_aria_tooltips_zero_rgba_and_rasterizes_cleanly() {
+    let doc = parse_kdr(kadro_core::TEMPLATES[0].source).unwrap();
+    let layout = solve_document(&doc).unwrap();
+    let opts = SvgOptions {
+        interactive: true,
+        ..Default::default()
+    };
+    let svg = render_artboard_svg(&layout.artboards[0], &opts);
+    assert!(svg.contains(r#"role="img""#));
+    assert!(svg.contains("<title>"));
+    assert!(svg.contains("<desc>"));
+    assert!(svg.contains(r#"data-kadro-hover="1""#));
+    assert!(
+        !svg.contains("rgba("),
+        "interactive SVG must stay strict SVG 1.1"
+    );
+
+    let png = render_artboard_png(&layout.artboards[0], 1.0, &opts, None).unwrap();
+    assert!(png.starts_with(&[137, 80, 78, 71]));
+    let pdf = render_document_pdf(&layout, &opts, None).unwrap();
+    assert!(pdf.starts_with(b"%PDF-"));
+}

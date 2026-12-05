@@ -45,6 +45,6 @@ artboard "Release Poster — Kadro v1.8" size=1280x720 pad=46 gap=22 backdrop=ra
     """
 curl -fsSL https://raw.githubusercontent.com/Sinfinal/kadro/main/scripts/install.sh | sh
 kadro doctor && kadro themes roadmap.kdr --themes obsidian,paper,blueprint,sketch --png grid.png
-"""
+    """
   }
 }

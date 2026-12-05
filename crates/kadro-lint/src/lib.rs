@@ -1,3 +1,27 @@
+//! 12 deterministic visual craftsmanship lint rules + multi-pass auto-fixer (zero ML weights).
+//!
+//! ```rust
+//! use kadro_core::{Artboard, Color, Document, Node, NodeKind, Typography};
+//! use kadro_lint::lint_and_fix;
+//!
+//! let mut ab = Artboard::new("Contrast Demo", 600.0, 240.0);
+//! ab.children.push(Node::new("t1", NodeKind::Text {
+//!     content: "Low contrast text".into(),
+//!     typo: Typography {
+//!         color: Some(Color::parse("#101420").unwrap()),
+//!         ..Default::default()
+//!     },
+//! }));
+//! let mut doc = Document {
+//!     theme: "obsidian".into(),
+//!     tokens: Default::default(),
+//!     artboards: vec![ab],
+//! };
+//! let (_layout, report) = lint_and_fix(&mut doc, 4).unwrap();
+//! assert!(report.passed);
+//! assert!(!report.fixes_applied.is_empty());
+//! ```
+
 use kadro_core::*;
 use kadro_layout::{LayoutArtboard, LayoutDocument, LayoutNode, Rect, solve_document};
 use serde::{Deserialize, Serialize};

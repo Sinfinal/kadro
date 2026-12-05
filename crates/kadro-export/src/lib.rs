@@ -1,3 +1,23 @@
+//! Multi-format code and design-token exporters (React + Tailwind v4 TSX, Fullscreen Presenter HTML,
+//! W3C DTCG JSON, CSS Custom Properties / Tailwind v4 `@theme`, and WCAG geometry reports).
+//!
+//! ```rust
+//! use kadro_core::{Artboard, Document, Node};
+//! use kadro_export::{export_css_tokens, export_react_tsx};
+//! use kadro_layout::solve_document;
+//!
+//! let mut ab = Artboard::new("Hero Card", 800.0, 400.0);
+//! ab.children.push(Node::text("t1", "Ship Fast"));
+//! let doc = Document {
+//!     theme: "obsidian".into(),
+//!     tokens: Default::default(),
+//!     artboards: vec![ab],
+//! };
+//! let layout = solve_document(&doc).unwrap();
+//! assert!(export_react_tsx(&layout.artboards[0], None).contains("export function HeroCard"));
+//! assert!(export_css_tokens(&doc).contains("@theme"));
+//! ```
+
 use kadro_core::*;
 use kadro_layout::{LayoutArtboard, LayoutDocument, LayoutNode, Rect};
 use kadro_lint::{LintReport, lint_layout};
@@ -166,9 +186,11 @@ fn emit_tsx_node(ln: &LayoutNode, theme: &Theme, indent: usize, out: &mut String
 
 /// Export a self-contained standalone interactive HTML viewer with zoom/pan and multi-slide navigation.
 pub fn export_standalone_html(layout: &LayoutDocument, opts: &SvgOptions) -> String {
+    let mut html_opts = opts.clone();
+    html_opts.interactive = true;
     let mut slides_json = Vec::new();
     for ab in &layout.artboards {
-        let svg = render_artboard_svg(ab, opts);
+        let svg = render_artboard_svg(ab, &html_opts);
         slides_json.push(serde_json::json!({
             "id": ab.id,
             "name": ab.name,

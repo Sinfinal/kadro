@@ -13,7 +13,7 @@
 7. `crates/kadro-mcp` — 5-tool JSON-RPC 2.0 MCP server (`render`, `inspect`, `patch`, `diff`, `catalog`) over stdio and Streamable HTTP (`--http`) with transactional undo/redo/snapshots.
 8. `crates/kadro-studio` — Embedded zero-dep Live Studio 2.0 HTTP workbench (hot reload, pan/zoom, line-jump inspector, visual diff, Mermaid & DOT importers, DSL formatter).
 9. `crates/kadro-wasm` — Zero-glue `wasm32-unknown-unknown` engine powering the live GitHub Pages Playground 2.0 (`web/index.html` → `https://sinfinal.github.io/kadro/`).
-10. `crates/kadro-cli` — Unified `kadro` binary (`render`, `eval`, `fmt`, `themes`, `og`, `chart`, `md`, `watch`, `batch`, `lint`, `inspect`, `diff`, `import`, `init`, `catalog`, `spec`, `serve`, `mcp`, `doctor`, `bench`).
+10. `crates/kadro-cli` — Unified `kadro` binary (`render`, `eval`, `fmt`, `themes`, `og`, `chart`, `md`, `watch`, `batch`, `lint`, `inspect`, `diff`, `import`, `init`, `catalog`, `spec`, `serve`, `mcp`, `doctor`, `completions`, `bench`).
 
 ## Invariants
 - **Zero external runtime dependencies**: never shell out to Chromium, Node, Python, ImageMagick, or external font downloaders.

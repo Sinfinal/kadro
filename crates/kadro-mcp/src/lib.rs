@@ -455,6 +455,10 @@ impl McpServer {
             } else {
                 Vec::new()
             },
+            interactive: args
+                .get("interactive")
+                .and_then(Value::as_bool)
+                .unwrap_or(false),
         };
 
         let mut written = Vec::new();

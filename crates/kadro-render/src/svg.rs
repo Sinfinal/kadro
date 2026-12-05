@@ -14,21 +14,26 @@ use std::f32::consts::PI;
 pub struct SvgOptions {
     pub debug_bounds: bool,
     pub lint_overlay: Vec<LintIssue>,
+    /// Emit W3C ARIA `<title>`/`<desc>` accessibility tags, pure-CSS hover states,
+    /// and native per-element `<title>` hover tooltips (zero JS, strict SVG 1.1).
+    pub interactive: bool,
 }
 
 struct SvgEmitter<'a> {
     theme: &'a Theme,
     sketch: bool,
+    interactive: bool,
     defs: String,
     body: String,
     def_counter: usize,
 }
 
 impl<'a> SvgEmitter<'a> {
-    fn new(theme: &'a Theme, sketch: bool) -> Self {
+    fn new(theme: &'a Theme, sketch: bool, interactive: bool) -> Self {
         Self {
             theme,
             sketch,
+            interactive,
             defs: String::new(),
             body: String::new(),
             def_counter: 0,
@@ -206,6 +211,14 @@ impl<'a> SvgEmitter<'a> {
         let node_sketch = st.sketch.unwrap_or(self.sketch);
 
         let mut g_attrs = format!(r#" data-id="{}""#, escape_xml(&ln.id));
+        let tooltip = if self.interactive {
+            interactive_node_tooltip(ln)
+        } else {
+            None
+        };
+        if tooltip.is_some() {
+            g_attrs.push_str(r#" data-kadro-hover="1""#);
+        }
         if (st.opacity - 1.0).abs() > 0.005 {
             g_attrs.push_str(&format!(r#" opacity="{:.3}""#, st.opacity));
         }
@@ -228,6 +241,10 @@ impl<'a> SvgEmitter<'a> {
         }
 
         self.body.push_str(&format!("<g{g_attrs}>"));
+        if let Some(tip) = tooltip {
+            self.body
+                .push_str(&format!("<title>{}</title>", escape_xml(&tip)));
+        }
 
         match &ln.node.kind {
             NodeKind::Card => self.emit_card(ln, node_sketch),
@@ -2665,7 +2682,12 @@ impl<'a> SvgEmitter<'a> {
 
 /// Render a solved `LayoutArtboard` into clean, self-contained SVG 1.1 markup.
 pub fn render_artboard_svg(ab: &LayoutArtboard, opts: &SvgOptions) -> String {
-    let mut emitter = SvgEmitter::new(&ab.theme, ab.sketch);
+    let mut emitter = SvgEmitter::new(&ab.theme, ab.sketch, opts.interactive);
+    if opts.interactive {
+        emitter.defs.push_str(
+            r#"<style>[data-kadro-hover="1"]{transition:filter 120ms ease,opacity 120ms ease;cursor:pointer;}[data-kadro-hover="1"]:hover{filter:brightness(1.09);}</style>"#,
+        );
+    }
     let bg_fill = emitter.paint_fill_attrs(&ab.background);
     emitter.body.push_str(&format!(
         r#"<rect width="{:.1}" height="{:.1}" {bg_fill}/>"#,
@@ -2684,8 +2706,25 @@ pub fn render_artboard_svg(ab: &LayoutArtboard, opts: &SvgOptions) -> String {
     }
     emitter.emit_debug_and_lint(ab, opts);
 
+    let aria_attrs = if opts.interactive {
+        format!(r#" role="img" aria-label="{}""#, escape_xml(&ab.name))
+    } else {
+        String::new()
+    };
+    let aria_meta = if opts.interactive {
+        format!(
+            "\n<title>{}</title>\n<desc>Vector graphic rendered by Kadro ({}×{}, theme: {})</desc>",
+            escape_xml(&ab.name),
+            ab.width as i32,
+            ab.height as i32,
+            escape_xml(&ab.theme.name)
+        )
+    } else {
+        String::new()
+    };
+
     format!(
-        r#"<svg xmlns="http://www.w3.org/2000/svg" width="{w:.0}" height="{h:.0}" viewBox="0 0 {w:.0} {h:.0}">
+        r#"<svg xmlns="http://www.w3.org/2000/svg" width="{w:.0}" height="{h:.0}" viewBox="0 0 {w:.0} {h:.0}"{aria_attrs}>{aria_meta}
 <defs>{defs}</defs>
 {body}
 </svg>"#,
@@ -2694,6 +2733,64 @@ pub fn render_artboard_svg(ab: &LayoutArtboard, opts: &SvgOptions) -> String {
         defs = emitter.defs,
         body = emitter.body
     )
+}
+
+fn interactive_node_tooltip(ln: &LayoutNode) -> Option<String> {
+    let r = ln.rect;
+    match &ln.node.kind {
+        NodeKind::Stat {
+            label,
+            value,
+            delta,
+            ..
+        } => {
+            let d = delta
+                .as_deref()
+                .map(|s| format!(" ({s})"))
+                .unwrap_or_default();
+            Some(format!("{label}: {value}{d}"))
+        }
+        NodeKind::Badge { label, .. } => Some(format!("Badge: {label}")),
+        NodeKind::Callout { title, variant, .. } => Some(format!(
+            "{:?} Callout: {}",
+            variant,
+            title.as_deref().unwrap_or(&ln.id)
+        )),
+        NodeKind::Qr { data, label, .. } => {
+            Some(format!("QR {}: {data}", label.as_deref().unwrap_or("Code")))
+        }
+        NodeKind::Chart(spec) => Some(format!(
+            "{:?} chart ({} pts)",
+            spec.kind,
+            spec.labels
+                .len()
+                .max(spec.series.first().map_or(0, |s| s.values.len()))
+        )),
+        NodeKind::Table { headers, rows, .. } => Some(format!(
+            "Table: {} cols × {} rows",
+            headers.len(),
+            rows.len()
+        )),
+        NodeKind::Code {
+            language, title, ..
+        } => Some(format!(
+            "Code ({language}){}",
+            title
+                .as_deref()
+                .map(|t| format!(": {t}"))
+                .unwrap_or_default()
+        )),
+        NodeKind::Window { title, .. } => Some(format!("Window: {title}")),
+        NodeKind::Timeline { items, .. } => Some(format!("Timeline ({} milestones)", items.len())),
+        NodeKind::Steps { items, .. } => Some(format!("Stepper ({} steps)", items.len())),
+        NodeKind::Kanban { columns } => Some(format!("Kanban board ({} columns)", columns.len())),
+        NodeKind::Quote { author, .. } => Some(format!(
+            "Quote — {}",
+            author.as_deref().unwrap_or("Attribution")
+        )),
+        NodeKind::Card => Some(format!("Card #{} ({:.0}×{:.0})", ln.id, r.w, r.h)),
+        _ => None,
+    }
 }
 
 fn rounded_orthogonal_path(pts: &[(f32, f32)], radius: f32) -> String {

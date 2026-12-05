@@ -444,5 +444,27 @@ fn cli_strict_lint_failure_diff_threshold_failure_and_batch() {
     assert_eq!(doc_v["catalog"]["templates"], 20);
     assert_eq!(doc_v["embedded_fonts"]["count"], 5);
 
+    // 10. `kadro completions` + `kadro eval --interactive`
+    for sh in ["bash", "zsh", "fish", "powershell"] {
+        let comp = kadro_bin().args(["completions", sh]).output().unwrap();
+        assert!(comp.status.success(), "completions {sh} failed");
+        let txt = String::from_utf8(comp.stdout).unwrap();
+        assert!(txt.contains("kadro") && txt.contains("doctor"));
+    }
+    let inter = kadro_bin()
+        .args([
+            "eval",
+            "-e",
+            "artboard \"A11y\" 600x240 { card #c pad=16 { badge \"Live\" } }",
+            "--interactive",
+        ])
+        .output()
+        .unwrap();
+    assert!(inter.status.success());
+    let inter_svg = String::from_utf8(inter.stdout).unwrap();
+    assert!(
+        inter_svg.contains(r#"role="img""#) && inter_svg.contains("<title>Badge: Live</title>")
+    );
+
     let _ = std::fs::remove_dir_all(&dir);
 }

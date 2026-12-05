@@ -838,6 +838,17 @@ impl Node {
             span: None,
         }
     }
+
+    /// Convenience constructor for a plain styled text node.
+    pub fn text(id: impl Into<String>, content: impl Into<String>) -> Self {
+        Self::new(
+            id,
+            NodeKind::Text {
+                content: content.into(),
+                typo: Typography::default(),
+            },
+        )
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]

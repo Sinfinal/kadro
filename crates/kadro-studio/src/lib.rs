@@ -291,6 +291,7 @@ fn handle_render_api(r: RenderReq) -> Response<std::io::Cursor<Vec<u8>>> {
                 } else {
                     Vec::new()
                 },
+                interactive: false,
             };
             let mut total_svg_bytes = 0usize;
             let artboards: Vec<serde_json::Value> = layout
@@ -378,6 +379,7 @@ fn export_png_api(r: RenderReq) -> Result<Vec<u8>> {
         } else {
             Vec::new()
         },
+        interactive: false,
     };
     render_artboard_png(ab, r.scale, &opts, None)
 }

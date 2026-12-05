@@ -44,11 +44,11 @@ artboard "Agent Pipeline" size=1280x720 pad=42 gap=22 backdrop=dots {
   row gap=20 grow=1 {
     card pad=20 gap=10 grow=1 {
       text "Quality Dimensions (Radar)" size=16 weight=600
-      chart type=radar labels=["Speed","Tokens","Contrast","Layout","Offline","Exports"] series=[{name:"Kadro", values:[98,94,99,96,100,95], color:#88c0d0}, {name:"Browser", values:[22,45,60,92,40,70], color:#bf616a}]
+      chart type=radar labels=["Speed", "Tokens", "Contrast", "Layout", "Offline", "Exports"] series=[{name:"Kadro", values:[98, 94, 99, 96, 100, 95], color:#88c0d0}, {name:"Browser", values:[22, 45, 60, 92, 40, 70], color:#bf616a}]
     }
     card pad=20 gap=10 grow=1 {
       text "Weekly Verification Pass Matrix (Heatmap)" size=16 weight=600
-      chart type=heatmap series=[{name:"Mon", values:[2,4,7,9,8,6,9]}, {name:"Tue", values:[3,6,8,9,10,8,7]}, {name:"Wed", values:[5,7,9,10,9,10,8]}, {name:"Thu", values:[4,8,9,8,10,9,10]}]
+      chart type=heatmap series=[{name:"Mon", values:[2, 4, 7, 9, 8, 6, 9]}, {name:"Tue", values:[3, 6, 8, 9, 10, 8, 7]}, {name:"Wed", values:[5, 7, 9, 10, 9, 10, 8]}, {name:"Thu", values:[4, 8, 9, 8, 10, 9, 10]}]
     }
     card pad=20 gap=12 w=280 {
       text "Health Gauges" size=16 weight=600

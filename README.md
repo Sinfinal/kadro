@@ -35,7 +35,7 @@ AI coding agents (Claude Code, Codex, OpenCode, Cursor, Antigravity, Gemini CLI)
 - **Obstacle-Avoiding Diagram Connectors** (`orthogonal`, `curved`, `straight`, `elbow`, hand-drawn `sketch` + automatic connector label de-overlapping + arrowheads, diamonds, circles, and ERD crow's feet)
 - **8 Pure-Vector Chart Types** (`bar`, `hbar`, `line`, `area`, `donut`, `spark`, `radar`, `heatmap`), **159 built-in vector icons**, pure-Rust vector `qr` codes, `callout` alert boxes, `timeline` roadmaps, `tree` repo explorers, `stat` KPI sparkline cards, `kanban` sprint boards, `steps` steppers, `quote` cards, syntax-highlighted `code` blocks, OS/device `window` frames (`mac`, `terminal`, `browser`, `phone`), and `table`s
 - **12 Deterministic Visual Craftsmanship Lint Rules + `--fix` Auto-Repair** (WCAG 2.1 AA contrast solver, overlap, canvas clip, text overflow, arrow collision, cramped padding, tiny fonts, broken refs — in `< 2 ms`, zero ML weights)
-- **Multi-Format Export:** Strict SVG 1.1, Retina PNG (`1×`/`2×`/`3×` via `resvg`/`tiny-skia`), **Multi-Page Vector PDF** (`svg2pdf`), **React + Tailwind v4 TSX**, Fullscreen Presenter HTML, **W3C Design Tokens JSON**, and **CSS / Tailwind v4 `@theme` tokens**
+- **Multi-Format Export:** Strict SVG 1.1 (plus `--interactive` W3C ARIA & native hover tooltips), Retina PNG (`1×`/`2×`/`3×` via `resvg`/`tiny-skia`), **Multi-Page Vector PDF** (`svg2pdf`), **React + Tailwind v4 TSX**, Fullscreen Presenter HTML, **W3C Design Tokens JSON**, and **CSS / Tailwind v4 `@theme` tokens**
 - **1-Command Power CLIs:** `kadro og` (social cards), `kadro chart` (CSV/JSON charts), `kadro themes` (multi-theme comparison sheets), `kadro md` (Markdown fenced diagram embedder), `kadro fmt` (canonical formatter), and `kadro diff` (SSIM + semantic layout shifts)
 - **Ultra-Lean 5-Tool MCP Server (`kadro mcp`, stdio & `--http` Streamable HTTP, `< 950` schema tokens)** with stateful transactional `patch` / `undo` / `redo` / `snapshot`
 - **Live Studio 2.0 (`kadro serve`) & Live Browser WASM Playground 2.0 ([sinfinal.github.io/kadro](https://sinfinal.github.io/kadro/))** — edit & format `.kdr`, preview themes in 1 click, inspect WCAG/geometry, jump to DSL line, import Mermaid/DOT, run in-browser semantic diff, and export with zero install
@@ -230,7 +230,7 @@ kadro diff baseline.png candidate.png --out diff-heatmap.png --threshold 0.995
 - **Reusable GitHub Action**: Drop directly into `.github/workflows/diagrams.yml`:
 
 ```yaml
-- uses: Sinfinal/kadro@v1.8.0
+- uses: Sinfinal/kadro@v1.9.0
   with:
     input: docs/diagrams/
     out-dir: docs/assets/
@@ -309,6 +309,7 @@ Read https://raw.githubusercontent.com/Sinfinal/kadro/main/docs/agent-setup.md a
 | `kadro catalog` | Browse `themes` (12), `icons` (159 searchable), and `templates` (20) |
 | `kadro spec` | Print compact DSL reference, `--gbnf` constrained-decoding grammar, or `--schema` JSON Schema |
 | `kadro doctor` | Verify binary, embedded OFL fonts, catalog counts, and end-to-end SVG/PNG/PDF self-test |
+| `kadro completions <sh>` | Generate zero-dep shell tab-completion scripts (`bash`, `zsh`, `fish`, `powershell`) |
 | `kadro bench` | Run reproducible parse, layout, SVG, PNG, PDF, and compression benchmarks |
 
 ---

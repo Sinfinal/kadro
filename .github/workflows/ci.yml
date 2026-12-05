@@ -23,9 +23,13 @@ jobs:
         with:
           components: clippy, rustfmt
       - uses: Swatinem/rust-cache@v2
-      - name: Check formatting
+      - name: Check formatting & rustdoc
         if: matrix.os == 'ubuntu-latest'
-        run: cargo fmt --all -- --check
+        env:
+          RUSTDOCFLAGS: -D warnings
+        run: |
+          cargo fmt --all -- --check
+          cargo doc --workspace --no-deps
       - name: Clippy
         run: cargo clippy --workspace --all-targets -- -D warnings
       - name: Run full test suite
@@ -34,6 +38,8 @@ jobs:
         run: |
           cargo build --release --bin kadro
           ./target/release/kadro --version
+          ./target/release/kadro doctor
+          ./target/release/kadro fmt examples/ --check
           ./target/release/kadro catalog templates
           ./target/release/kadro bench --iterations 3
 

@@ -1,3 +1,16 @@
+//! Zero-glue WebAssembly (`wasm32-unknown-unknown`) bridge exposing Kadro's pure-Rust parser,
+//! formatter, Taffy layout engine, 12 visual-lint rules, Mermaid/DOT importers, semantic layout diff,
+//! and SVG/TSX/HTML/CSS/W3C exporters over a 4-function linear-memory JSON ABI.
+//!
+//! ```rust
+//! use kadro_wasm::dispatch_json;
+//!
+//! let meta: serde_json::Value =
+//!     serde_json::from_str(&dispatch_json(r#"{"op":"meta"}"#)).unwrap();
+//! assert_eq!(meta["ok"], true);
+//! assert_eq!(meta["templates"].as_array().unwrap().len(), 20);
+//! ```
+
 use kadro_core::*;
 use kadro_dsl::{dot_to_kdr, format_kdr, mermaid_to_kdr, parse_auto};
 use kadro_export::{
@@ -184,6 +197,7 @@ pub fn dispatch_json(req_json: &str) -> String {
                 } else {
                     Vec::new()
                 },
+                interactive: false,
             };
             let mut total_svg_bytes = 0usize;
             let artboards: Vec<_> = layout

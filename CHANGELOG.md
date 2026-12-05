@@ -2,6 +2,17 @@
 
 All notable changes to **Kadro** will be documented in this file.
 
+## [1.9.0] - 2026-12-06
+
+### Added
+- **Accessible & Interactive SVG Mode (`--interactive` / `SvgOptions::interactive`)**: Emits W3C ARIA `role="img"` + `<title>`/`<desc>` accessibility tags, zero-JS pure-CSS hover highlight states, and native per-element `<title>` hover tooltips across cards, stats, badges, callouts, QR codes, charts, tables, code blocks, windows, timelines, steppers, Kanban boards, and quotes — automatically enabled in `--html` Slide Presenter exports while remaining 100% strict SVG 1.1 (zero `rgba()`) and `resvg`/`svg2pdf` compatible.
+- **Zero-Dependency Shell Completions (`kadro completions bash|zsh|fish|powershell`)**: Dynamically generates tab-completion scripts for all 21 subcommands, all 12 built-in themes, and all 20 starter templates with zero extra Cargo dependencies.
+- **Executable Rust Library Doc-Tests & `Node::text` Ergonomics**: Added crate-level rustdoc guides and executable doc-tests across `kadro-core`, `kadro-dsl`, `kadro-layout`, `kadro-lint`, `kadro-render`, `kadro-export`, and `kadro-wasm`, guarded by `RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps` in CI.
+
+### Improved
+- **Updated Hero & 10-Crate Architecture Showcase Visuals**: Refreshed `examples/readme-hero.kdr` / `assets/showcase/readme-hero.png` and `examples/engine-stack.kdr` / `assets/showcase/engine-stack.png` to reflect the 10-crate workspace (including `kadro-wasm`), 20 templates, 159 icons, and measured `v1.8+` benchmarks.
+- **Full Examples Formatting & Repository Integrity Audit**: Canonically formatted all 17 `.kdr` files in `examples/` (`kadro fmt examples/ --check` green), verified all 21 example files (`.kdr`/`.mmd`/`.dot`) batch-render to SVG + PNG with `--fix --strict` (0 errors), validated `scripts/install.ps1` AST, all 5 JSON configs/schemas, and all 68 relative links across 11 Markdown docs.
+
 ## [1.8.0] - 2026-12-06
 
 ### Added

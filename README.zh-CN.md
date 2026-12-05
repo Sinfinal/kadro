@@ -128,7 +128,7 @@ kadro bench --iterations 15
   <br/><sub><b>多主题一键横向对比图（<code>kadro themes</code>）</b> —— 同一份 <code>.kdr</code> 代码在 <code>obsidian</code>、<code>paper</code>、<code>blueprint</code>、<code>sketch</code> 四种视觉风格下自动完成 WCAG 对比度修复</sub>
 </p>
 
-> 仓库内置 **VS Code / Cursor / Windsurf / Antigravity 语法高亮与代码片段插件**（[`editors/vscode-kadro/`](editors/vscode-kadro/README.md)）与可复用 **GitHub Action**（`uses: Sinfinal/kadro@v1.8.0`）。
+> 仓库内置 **VS Code / Cursor / Windsurf / Antigravity 语法高亮与代码片段插件**（[`editors/vscode-kadro/`](editors/vscode-kadro/README.md)）、**Shell 自动补全**（`kadro completions bash|zsh|fish|powershell`）与可复用 **GitHub Action**（`uses: Sinfinal/kadro@v1.9.0`）。
 
 ---
 

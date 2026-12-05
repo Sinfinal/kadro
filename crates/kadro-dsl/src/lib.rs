@@ -1,3 +1,20 @@
+//! Parser, evaluator, canonical formatter, and diagram importers (Mermaid & Graphviz DOT) for Kadro `.kdr` DSL.
+//!
+//! ```rust
+//! use kadro_dsl::{parse_kdr, format_kdr, dot_to_kdr};
+//!
+//! let src = r#"theme "obsidian"
+//! artboard "Hi" 640x320 { text "Hello Kadro" size=24 }"#;
+//! let doc = parse_kdr(src).unwrap();
+//! assert_eq!(doc.artboards.len(), 1);
+//!
+//! let formatted = format_kdr(src).unwrap();
+//! assert_eq!(formatted, format_kdr(&formatted).unwrap());
+//!
+//! let dot_kdr = dot_to_kdr("digraph G { a -> b [label=\"RPC\"]; }", "obsidian").unwrap();
+//! assert!(dot_kdr.contains("connect #a -> #b"));
+//! ```
+
 pub mod ast;
 pub mod dot;
 pub mod eval;

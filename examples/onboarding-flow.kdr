@@ -23,7 +23,7 @@ artboard "Zero-to-Verified Visuals in 60 Seconds" size=1280x680 pad=46 gap=24 ba
         """
 curl -fsSL https://raw.githubusercontent.com/Sinfinal/kadro/main/scripts/install.sh | sh
 kadro watch docs/diagrams/ --out-dir docs/assets/ --svg --png --fix
-"""
+        """
       }
     }
     col gap=14 w=450 {
