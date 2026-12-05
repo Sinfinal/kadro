@@ -13,11 +13,11 @@ Use Kadro whenever you need to generate, verify, or diff visual artifacts:
 - System architecture diagrams, ERDs, sequence/pipeline flows (with obstacle-avoiding orthogonal connectors)
 - GitHub README hero banners, Open Graph (`1280x640`) social preview cards, changelog/release cards
 - Publication-grade vector charts (`bar`, `hbar`, `line`, `area`, `donut`, `spark`, `radar`, `heatmap`)
-- Developer & product visuals: `qr` vector QR codes, `callout` alert boxes, `timeline` roadmaps, `tree` repo directory explorers, `stat` KPI sparkline cards, and 1-command `kadro og` social cards
-- Multi-slide presentation decks or resumes exported to multi-page vector **PDF**
+- Developer & product visuals: `qr` vector QR codes, `callout` alert boxes, `timeline` roadmaps, `tree` repo directory explorers, `stat` KPI sparkline cards, `kanban` sprint boards, `steps` onboarding steppers, `quote` cards, 1-command `kadro og` social cards, and 1-command `kadro chart` CSV/JSON charts
+- Multi-slide presentation decks or resumes exported to multi-page vector **PDF** or fullscreen keyboard presenter **HTML**
 - Mobile/browser/terminal UI mockups and syntax-highlighted code cards
 - Hand-drawn whiteboard sketches (`theme "sketch"` / `sketch=true`)
-- Upgrading Mermaid `flowchart`, `sequenceDiagram`, `erDiagram`, and `stateDiagram-v2` into themed diagrams (`kadro import --from mermaid`)
+- Upgrading Mermaid (`flowchart`, `sequenceDiagram`, `erDiagram`, `stateDiagram-v2`) and Graphviz DOT (`.dot`) into themed diagrams (`kadro import`), plus Markdown fenced-block auto-embedding (`kadro md --write`)
 
 ## Recommended Workflow (1–2 Turns)
 

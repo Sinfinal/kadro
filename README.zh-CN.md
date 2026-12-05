@@ -105,9 +105,10 @@ kadro og --title "Kadro v1.5" --subtitle "纯 Rust 无头矢量设计与视觉�
 # 3. 扫描并自动渲染嵌入 Markdown 文档中的 ```kadro 代码块（幂等更新）
 kadro md docs/architecture.md --out-dir docs/assets/ --png --fix --strict --write
 
-# 4. 将已有 Mermaid（flowchart / sequenceDiagram / erDiagram / stateDiagram-v2）一键升级为高颜值主题架构图
-kadro import examples/mermaid-erd.mmd --from mermaid --theme obsidian --out erd.kdr
-kadro render examples/mermaid-state.mmd --fix --png state.png
+# 4. 一键升级 Mermaid（flowchart / sequenceDiagram / erDiagram / stateDiagram-v2）与 Graphviz DOT（.dot），或将 CSV/JSON 直出矢量图表
+kadro import examples/mermaid-erd.mmd --theme obsidian --out erd.kdr
+kadro import examples/graphviz-upgrade.dot --from dot --theme obsidian --out graph.kdr
+kadro chart examples/benchmark-data.csv --type bar --title "管线耗时对比" --unit "ms" --png chart.png
 
 # 5. 启动内置本地 Live Studio 2.0 或无头热监听（kadro watch）
 kadro serve sprint.kdr --port 7744

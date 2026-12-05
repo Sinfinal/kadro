@@ -96,6 +96,10 @@ Reproducible via `kadro bench --iterations 12` (see full breakdown in [`docs/ben
     <td width="50%"><img src="assets/showcase/kanban-sprint.png" alt="Engineering Kanban Sprint Board" /><br/><sub><b>Kanban Boards &amp; Editorial Quotes</b> — multi-column <code>kanban</code> sprint boards &amp; <code>quote</code> cards</sub></td>
     <td width="50%"><img src="assets/showcase/onboarding-flow.png" alt="Numbered Stepper & Workflow" /><br/><sub><b>Workflow Steppers &amp; Presenter Decks</b> — horizontal/vertical <code>steps</code> &amp; fullscreen HTML presenter</sub></td>
   </tr>
+  <tr>
+    <td width="50%"><img src="assets/showcase/graphviz-upgrade.png" alt="Graphviz DOT Upgraded by Kadro" /><br/><sub><b>Graphviz DOT Upgrade</b> — <code>kadro import --from dot</code> turns legacy <code>.dot</code> into themed diagrams</sub></td>
+    <td width="50%"><img src="assets/showcase/csv-chart-cli.png" alt="CSV to Chart CLI" /><br/><sub><b>1-Command CSV/JSON Charts</b> — <code>kadro chart data.csv --type bar --png</code> (zero Python/Matplotlib)</sub></td>
+  </tr>
 </table>
 
 ---
@@ -171,11 +175,16 @@ kadro og \
   --png og.png
 ```
 
-### 3. Upgrade Existing Mermaid Diagrams (`flowchart`, `sequenceDiagram`, `erDiagram`, `stateDiagram-v2`)
+### 3. Upgrade Existing Mermaid (`flowchart`, `sequenceDiagram`, `erDiagram`, `stateDiagram-v2`) or Graphviz DOT (`.dot`) & Plot CSV/JSON Data
 
 ```bash
-kadro import examples/mermaid-erd.mmd --from mermaid --theme obsidian --out erd.kdr
-kadro render examples/mermaid-state.mmd --fix --png state.png
+# Upgrade Mermaid or Graphviz DOT diagrams directly into themed Kadro scenes
+kadro import examples/mermaid-erd.mmd --theme obsidian --out erd.kdr
+kadro import examples/graphviz-upgrade.dot --from dot --theme obsidian --out graph.kdr
+kadro render examples/graphviz-upgrade.dot --fix --png graph.png
+
+# 1-command CSV / JSON -> publication-grade vector chart (zero Python/Matplotlib)
+kadro chart examples/benchmark-data.csv --type bar --title "Pipeline Latency" --unit "ms" --png chart.png
 ```
 
 <p align="center">

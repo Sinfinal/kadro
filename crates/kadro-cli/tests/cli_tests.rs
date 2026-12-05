@@ -329,5 +329,62 @@ fn cli_strict_lint_failure_diff_threshold_failure_and_batch() {
     assert!(updated_md.contains("<!-- kadro:start id=flow -->"));
     assert!(updated_md.contains("![flow](diagrams/flow.svg)"));
 
+    // 6. `kadro chart` CSV -> SVG + `kadro import --from dot` + `kadro spec --schema`
+    let csv_path = dir.join("metrics.csv");
+    let chart_svg = dir.join("chart.svg");
+    std::fs::write(
+        &csv_path,
+        "Quarter,ARR,Target\nQ1,120,100\nQ2,185,160\nQ3,260,220\n",
+    )
+    .unwrap();
+    let chart_st = kadro_bin()
+        .args([
+            "chart",
+            csv_path.to_str().unwrap(),
+            "--type",
+            "bar",
+            "--title",
+            "Quarterly ARR",
+            "--unit",
+            "k$",
+            "--svg",
+            chart_svg.to_str().unwrap(),
+        ])
+        .status()
+        .unwrap();
+    assert!(chart_st.success());
+    let ch_txt = std::fs::read_to_string(&chart_svg).unwrap();
+    assert!(ch_txt.contains("Quarterly ARR") && ch_txt.contains("Q3"));
+
+    let dot_path = dir.join("deps.dot");
+    let dot_kdr = dir.join("deps.kdr");
+    std::fs::write(
+        &dot_path,
+        "digraph D { a [label=\"App\"]; b [label=\"DB\"]; a -> b [label=\"TCP\"]; }",
+    )
+    .unwrap();
+    let dot_st = kadro_bin()
+        .args([
+            "import",
+            dot_path.to_str().unwrap(),
+            "--from",
+            "dot",
+            "--out",
+            dot_kdr.to_str().unwrap(),
+        ])
+        .status()
+        .unwrap();
+    assert!(dot_st.success());
+    assert!(
+        std::fs::read_to_string(&dot_kdr)
+            .unwrap()
+            .contains("connect #a -> #b")
+    );
+
+    let schema_out = kadro_bin().args(["spec", "--schema"]).output().unwrap();
+    assert!(schema_out.status.success());
+    let schema_val: serde_json::Value = serde_json::from_slice(&schema_out.stdout).unwrap();
+    assert_eq!(schema_val["title"], "Kadro Scene Document");
+
     let _ = std::fs::remove_dir_all(&dir);
 }

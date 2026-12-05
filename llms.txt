@@ -1,23 +1,28 @@
 # Kadro
-> Pure-Rust headless Figma, auto-layout, diagram, chart, deterministic visual-lint, and multi-format export engine built for AI agents.
+> Pure-Rust headless Figma, auto-layout, diagram, chart, deterministic visual-lint, WASM playground, and multi-format export engine built for AI agents.
+
+## Live Playground
+- Zero-install pure-Rust WebAssembly Playground: https://sinfinal.github.io/kadro/
 
 ## Capabilities
-- Single pure-Rust binary (zero Chromium, zero Figma Desktop, zero API keys)
-- Declarative `.kdr` DSL + JSON + YAML + Mermaid flowchart import
-- Real CSS Flexbox & CSS Grid auto-layout (`taffy`) + embedded OFL font metrics (`IBM Plex Sans` + `JetBrains Mono`)
-- Obstacle-avoiding orthogonal/curved/sketch diagram connectors with arrowheads & ERD crow's feet
-- 8 built-in pure-vector chart types: `bar`, `hbar`, `line`, `area`, `donut`, `spark`, `radar`, `heatmap`
-- Built-in syntax highlighter (Rust, TS/JS, Python, Go, Bash, SQL, KDR, diff) & device frames (`mac`, `terminal`, `browser`, `phone`)
-- 12 deterministic visual lint rules + multi-pass `--fix` auto-fixer (WCAG 2.1 contrast, overflow, overlap, clipping, arrow collision, cramped padding)
-- Exports: SVG 1.1, Retina PNG (1x/2x/3x), multi-page Vector PDF, React+Tailwind TSX, standalone HTML, W3C Design Tokens JSON
-- 5-tool JSON-RPC 2.0 MCP server (`kadro mcp`, <950 schema tokens) with stateful undo/redo/snapshot patching & SSIM visual diff
-- Embedded Live Studio (`kadro serve`)
+- Single pure-Rust binary (~8 MB, zero Chromium, zero Node, zero Python, zero Figma Desktop)
+- Declarative `.kdr` DSL + JSON + YAML + Mermaid (`flowchart`, `sequenceDiagram`, `erDiagram`, `stateDiagram-v2`) + Graphviz DOT (`.dot`) import
+- Real CSS Flexbox & CSS Grid auto-layout (`taffy`) + cached O(1) embedded OFL font metrics (`IBM Plex Sans` + `JetBrains Mono`) + lazy CJK system font fallback & kinsoku shori line breaking
+- Obstacle-avoiding orthogonal/curved/sketch diagram connectors with automatic label pill de-overlapping, arrowheads, diamonds, circles & ERD crow's feet
+- 28 built-in elements: 8 vector chart types (`bar`, `hbar`, `line`, `area`, `donut`, `spark`, `radar`, `heatmap`), `qr`, `callout`, `timeline`, `tree`, `stat`, `kanban`, `steps`, `quote`, syntax-highlighted `code` blocks, OS/device `window` frames (`mac`, `terminal`, `browser`, `phone`), `table`, 159 vector icons, 12 curated themes, 17 starter templates
+- 12 deterministic visual lint rules + multi-pass `--fix` auto-fixer (WCAG 2.1 AA contrast solver, overflow, overlap, clipping, arrow collision, cramped padding, tiny fonts, broken refs)
+- Exports: Strict SVG 1.1, Retina PNG (1x/2x/3x), multi-page Vector PDF, React+Tailwind v4 TSX, Fullscreen Presenter HTML, W3C Design Tokens JSON, CSS & Tailwind v4 `@theme` tokens
+- Power CLIs: `kadro render`, `kadro eval`, `kadro og` (social cards), `kadro chart` (CSV/JSON charts), `kadro md` (Markdown fenced diagram embedder), `kadro watch`, `kadro batch`, `kadro diff` (SSIM + semantic layout shifts), `kadro import`, `kadro serve` (Live Studio 2.0), `kadro mcp` (stdio + `--http` Streamable HTTP)
+- Ultra-lean 5-tool JSON-RPC 2.0 MCP server (<950 schema tokens) with stateful undo/redo/snapshot patching
+- Ecosystem: Reusable GitHub Action (`action.yml`), SHA256-verified 1-line installers (`scripts/install.sh`, `scripts/install.ps1`), VS Code TextMate extension (`editors/vscode-kadro/`), JSON Schema (`schema/kadro-scene.schema.json`), and pure-Rust `kadro-wasm` crate
 
 ## Key Docs
-- README: README.md
+- README: README.md (English) / README.zh-CN.md (简体中文)
 - Agent Skill: SKILL.md
 - Agent Setup Runbook: docs/agent-setup.md
 - DSL Reference: docs/dsl-reference.md
 - Lint Rules: docs/lint-rules.md
 - MCP Guide: docs/mcp-guide.md
+- Benchmarks: docs/benchmarks.md
 - GBNF Grammar: grammar/kadro.gbnf
+- Scene IR JSON Schema: schema/kadro-scene.schema.json

@@ -1,0 +1,19 @@
+digraph KadroPipeline {
+    rankdir=LR;
+    label="Kadro Compiler & Render Graph (Imported from Graphviz DOT)";
+
+    dsl [label="Kadro DSL\n.kdr / .mmd / .dot"];
+    ast [label="AST Evaluator\nVars, Loops, Slots"];
+    taffy [label="Taffy Layout\nFlexbox + CSS Grid"];
+    router [label="Orthogonal Router\nObstacle Avoidance"];
+    lint [label="Visual Linter\n12 WCAG & Fit Rules"];
+    svg [label="SVG 1.1 + WASM"];
+    png [label="Retina PNG + PDF"];
+
+    dsl -> ast [label="parse"];
+    ast -> taffy [label="Scene IR"];
+    taffy -> router [label="rects"];
+    router -> lint [label="paths"];
+    lint -> svg [label="0 errors"];
+    lint -> png [label="resvg/pdf", style=dashed];
+}

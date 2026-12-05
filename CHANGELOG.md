@@ -2,6 +2,16 @@
 
 All notable changes to **Kadro** will be documented in this file.
 
+## [1.6.0] - 2026-12-06
+
+### Added
+- **Graphviz DOT Importer (`kadro import --from dot` / auto-detect `.dot`)**: Converts Graphviz `digraph`/`graph` definitions (including `rankdir`, multi-line labels, edge chains, and dashed styles) into clean themed Kadro `.kdr` diagrams.
+- **1-Command CSV / JSON Data-to-Chart CLI (`kadro chart`)**: Render single- or multi-series publication-grade vector charts (`bar`, `hbar`, `line`, `area`, `donut`, `spark`, `radar`, `heatmap`) directly from `.csv` or `.json` files (or stdin) with zero Python or Matplotlib.
+- **Official Scene IR JSON Schema (`schema/kadro-scene.schema.json` + `kadro spec --schema`)**: Draft 2020-12 JSON Schema for validating JSON/YAML Kadro documents and structured LLM outputs.
+
+### Improved
+- **Chart Y-Axis Scaling & Dense Bar Labels**: Upgraded `nice_max` with intermediate `3`, `4`, `6`, `8` tick ceilings so charts fill 75–92% of the plot vertically, and smartly compacted dense multi-series bar value labels to eliminate label grazing.
+
 ## [1.5.0] - 2026-12-06
 
 ### Added

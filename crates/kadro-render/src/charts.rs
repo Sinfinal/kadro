@@ -124,8 +124,16 @@ fn nice_max(max_v: f64) -> f64 {
         2.0
     } else if frac <= 2.5 {
         2.5
+    } else if frac <= 3.0 {
+        3.0
+    } else if frac <= 4.0 {
+        4.0
     } else if frac <= 5.0 {
         5.0
+    } else if frac <= 6.0 {
+        6.0
+    } else if frac <= 8.0 {
+        8.0
     } else {
         10.0
     };
@@ -212,13 +220,23 @@ fn render_bar(
                 bx, by, single_bar_w, bh, r
             ));
             if spec.show_values {
+                let lbl_unit = if s_count > 1 && single_bar_w < 54.0 {
+                    None
+                } else {
+                    spec.unit.as_deref()
+                };
+                let lbl_fs = if s_count > 1 && single_bar_w < 44.0 {
+                    10.0
+                } else {
+                    11.0
+                };
                 out.push_str(&format!(
-                    r#"<text x="{:.1}" y="{:.1}" text-anchor="middle" font-family="{}" font-size="11" font-weight="600" fill="{}">{}</text>"#,
+                    r#"<text x="{:.1}" y="{:.1}" text-anchor="middle" font-family="{}" font-size="{lbl_fs:.0}" font-weight="600" fill="{}">{}</text>"#,
                     bx + single_bar_w * 0.5,
                     (by - 6.0).max(plot.y + 11.0),
                     css_font_family(FontFamily::Mono),
                     theme.text_primary.to_css(),
-                    escape_xml(&format_val(v, spec.unit.as_deref()))
+                    escape_xml(&format_val(v, lbl_unit))
                 ));
             }
         }

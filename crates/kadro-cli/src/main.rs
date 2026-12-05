@@ -1,8 +1,9 @@
+mod chart_cli;
 mod md;
 
 use clap::{Parser, Subcommand};
 use kadro_core::*;
-use kadro_dsl::{KADRO_DSL_SPEC, KADRO_GBNF, mermaid_to_kdr, parse_auto};
+use kadro_dsl::{KADRO_DSL_SPEC, KADRO_GBNF, dot_to_kdr, mermaid_to_kdr, parse_auto};
 use kadro_export::{
     build_inspect_report, export_css_tokens, export_react_tsx, export_standalone_html,
     export_w3c_tokens,
@@ -143,10 +144,11 @@ enum Commands {
         #[arg(long)]
         http: Option<String>,
     },
-    /// Import a Mermaid flowchart (.mmd) into clean Kadro DSL (.kdr).
+    /// Import a Mermaid (.mmd) or Graphviz DOT (.dot) diagram into clean themed Kadro DSL (.kdr).
     Import {
         input: PathBuf,
-        #[arg(long, default_value = "mermaid")]
+        /// Source format (`auto`, `mermaid`, or `dot`).
+        #[arg(long, default_value = "auto")]
         from: String,
         #[arg(long, default_value = "obsidian")]
         theme: String,
@@ -160,7 +162,7 @@ enum Commands {
         #[arg(short, long, default_value = "scene.kdr")]
         out: PathBuf,
     },
-    /// Browse built-in themes (12), vector icons (125+), and starter templates.
+    /// Browse built-in themes (12), vector icons (159), and starter templates (17).
     Catalog {
         #[arg(default_value = "templates")]
         kind: String,
@@ -169,10 +171,12 @@ enum Commands {
         #[arg(long)]
         json: bool,
     },
-    /// Print Kadro DSL specification or GBNF constrained-decoding grammar.
+    /// Print Kadro DSL specification, GBNF constrained-decoding grammar, or Scene IR JSON Schema.
     Spec {
         #[arg(long)]
         gbnf: bool,
+        #[arg(long)]
+        schema: bool,
     },
     /// Render all .kdr / .mmd scenes in a directory in one fast pass (great for docs & CI).
     Batch {
@@ -290,6 +294,37 @@ enum Commands {
         write: bool,
         #[arg(long)]
         theme: Option<String>,
+    },
+    /// Render a publication-grade vector chart card directly from a CSV or JSON file (zero Python/Matplotlib).
+    Chart {
+        /// Input .csv or .json data file (`-` for stdin).
+        input: String,
+        /// Chart type: bar, hbar, line, area, donut, spark, radar, heatmap.
+        #[arg(short = 't', long = "type", default_value = "bar")]
+        chart_type: String,
+        #[arg(long, default_value = "Data Overview")]
+        title: String,
+        #[arg(long)]
+        subtitle: Option<String>,
+        #[arg(long)]
+        unit: Option<String>,
+        #[arg(long, default_value = "obsidian")]
+        theme: String,
+        #[arg(long, default_value = "1200x640")]
+        size: String,
+        #[arg(long)]
+        svg: Option<PathBuf>,
+        #[arg(long)]
+        png: Option<PathBuf>,
+        #[arg(long)]
+        pdf: Option<PathBuf>,
+        /// Save the generated .kdr DSL source.
+        #[arg(long)]
+        emit_kdr: Option<PathBuf>,
+        #[arg(long, default_value_t = 2.0)]
+        scale: f32,
+        #[arg(long)]
+        json: bool,
     },
 }
 
@@ -525,16 +560,39 @@ fn run(cli: Cli) -> Result<ExitCode> {
             theme,
             out,
         } => {
-            if !from.eq_ignore_ascii_case("mermaid") {
-                return Err(KadroError::Other(format!(
-                    "Unsupported import source `{from}` (supported: `mermaid`)"
-                )));
-            }
             let src = std::fs::read_to_string(&input)?;
-            let kdr = mermaid_to_kdr(&src, &theme)?;
+            let detected = if from.eq_ignore_ascii_case("auto") {
+                let ext = input
+                    .extension()
+                    .and_then(|e| e.to_str())
+                    .unwrap_or("")
+                    .to_ascii_lowercase();
+                if matches!(ext.as_str(), "dot" | "gv")
+                    || src.trim_start().to_ascii_lowercase().starts_with("digraph")
+                    || src
+                        .trim_start()
+                        .to_ascii_lowercase()
+                        .starts_with("strict digraph")
+                {
+                    "dot"
+                } else {
+                    "mermaid"
+                }
+            } else {
+                from.as_str()
+            };
+            let kdr = match detected.to_ascii_lowercase().as_str() {
+                "mermaid" | "mmd" => mermaid_to_kdr(&src, &theme)?,
+                "dot" | "gv" | "graphviz" => dot_to_kdr(&src, &theme)?,
+                other => {
+                    return Err(KadroError::Other(format!(
+                        "Unsupported import source `{other}` (supported: `mermaid`, `dot`, `auto`)"
+                    )));
+                }
+            };
             if let Some(p) = out {
                 write_file(&p, kdr.as_bytes())?;
-                println!("Imported Mermaid -> {}", p.display());
+                println!("Imported {detected} -> {}", p.display());
             } else {
                 print!("{kdr}");
             }
@@ -613,8 +671,13 @@ fn run(cli: Cli) -> Result<ExitCode> {
             }
             Ok(ExitCode::SUCCESS)
         }
-        Commands::Spec { gbnf } => {
-            if gbnf {
+        Commands::Spec { gbnf, schema } => {
+            if schema {
+                print!(
+                    "{}",
+                    include_str!("../../../schema/kadro-scene.schema.json")
+                );
+            } else if gbnf {
                 print!("{KADRO_GBNF}");
             } else {
                 print!("{KADRO_DSL_SPEC}");
@@ -739,6 +802,55 @@ fn run(cli: Cli) -> Result<ExitCode> {
             write,
             theme.as_deref(),
         ),
+        Commands::Chart {
+            input,
+            chart_type,
+            title,
+            subtitle,
+            unit,
+            theme,
+            size,
+            svg,
+            png,
+            pdf,
+            emit_kdr,
+            scale,
+            json,
+        } => {
+            let (raw, hint) = read_input(&input)?;
+            let is_json = hint.as_deref() == Some("json");
+            let parsed = chart_cli::parse_chart_data(&raw, is_json)?;
+            let kdr = chart_cli::generate_chart_kdr(
+                &parsed,
+                &chart_type,
+                &title,
+                subtitle.as_deref(),
+                unit.as_deref(),
+                &theme,
+                &size,
+            );
+            if let Some(ref p) = emit_kdr {
+                write_file(p, kdr.as_bytes())?;
+            }
+            run_render_pipeline(
+                &kdr,
+                Some("kdr"),
+                svg,
+                png,
+                pdf,
+                None,
+                None,
+                None,
+                None,
+                scale,
+                Some(theme),
+                true,
+                false,
+                false,
+                None,
+                json,
+            )
+        }
     }
 }
 
@@ -781,7 +893,10 @@ fn run_watch(
                 .map(|e| e.path())
                 .filter(|p| {
                     p.extension().and_then(|e| e.to_str()).is_some_and(|e| {
-                        matches!(e.to_ascii_lowercase().as_str(), "kdr" | "mmd" | "json")
+                        matches!(
+                            e.to_ascii_lowercase().as_str(),
+                            "kdr" | "mmd" | "dot" | "gv" | "json"
+                        )
                     })
                 })
                 .collect();
@@ -1128,9 +1243,12 @@ fn run_batch(
         .filter_map(std::result::Result::ok)
         .map(|e| e.path())
         .filter(|p| {
-            p.extension()
-                .and_then(|e| e.to_str())
-                .is_some_and(|e| matches!(e.to_ascii_lowercase().as_str(), "kdr" | "mmd" | "json"))
+            p.extension().and_then(|e| e.to_str()).is_some_and(|e| {
+                matches!(
+                    e.to_ascii_lowercase().as_str(),
+                    "kdr" | "mmd" | "dot" | "gv" | "json"
+                )
+            })
         })
         .collect();
     files.sort();

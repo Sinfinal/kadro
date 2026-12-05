@@ -1,4 +1,5 @@
 pub mod ast;
+pub mod dot;
 pub mod eval;
 pub mod grammar;
 pub mod lexer;
@@ -7,6 +8,7 @@ pub mod parser;
 
 use kadro_core::{Document, KadroError, Result};
 
+pub use dot::dot_to_kdr;
 pub use grammar::{KADRO_DSL_SPEC, KADRO_GBNF};
 pub use mermaid::mermaid_to_kdr;
 
@@ -29,11 +31,22 @@ pub fn parse_auto(src: &str, format_hint: Option<&str>) -> Result<Document> {
             let kdr = mermaid_to_kdr(src, "obsidian")?;
             parse_kdr(&kdr)
         }
+        Some("dot" | "gv" | "graphviz") => {
+            let kdr = dot_to_kdr(src, "obsidian")?;
+            parse_kdr(&kdr)
+        }
         Some("kdr" | "dsl") => parse_kdr(src),
         _ => {
             let lower = trimmed.to_ascii_lowercase();
             if trimmed.starts_with('{') {
                 serde_json::from_str(src).map_err(KadroError::from)
+            } else if lower.starts_with("digraph ")
+                || lower.starts_with("digraph{")
+                || lower.starts_with("strict digraph")
+                || lower.starts_with("strict graph")
+            {
+                let kdr = dot_to_kdr(src, "obsidian")?;
+                parse_kdr(&kdr)
             } else if lower.starts_with("flowchart ")
                 || lower.starts_with("flowchart\n")
                 || lower.starts_with("flowchart\r")
@@ -134,6 +147,20 @@ mod tests {
         "#;
         let st_doc = parse_auto(st, None).unwrap();
         assert_eq!(st_doc.artboards[0].connectors.len(), 4);
+
+        let dot = r#"
+            digraph G {
+                rankdir=LR;
+                a [label="API Gateway"];
+                b [label="Worker Pool"];
+                c [label="Postgres"];
+                a -> b [label="gRPC"];
+                b -> c [label="SQL", style=dashed];
+            }
+        "#;
+        let dot_doc = parse_auto(dot, None).unwrap();
+        assert_eq!(dot_doc.artboards[0].connectors.len(), 2);
+        assert!(dot_doc.artboards[0].connectors[1].dashed);
     }
 
     #[test]

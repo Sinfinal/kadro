@@ -1,0 +1,7 @@
+Template,Parse (ms),Layout (ms),SVG Emit (ms)
+og-card,0.65,0.98,0.60
+architecture,1.21,2.36,0.95
+bento-grid,0.75,1.80,0.70
+dashboard,1.06,1.31,1.09
+roadmap,0.47,0.62,4.69
+repo-overview,0.42,0.56,0.64
