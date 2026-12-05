@@ -148,13 +148,24 @@ struct ComponentDef {
 }
 
 pub fn evaluate(program: &Program) -> Result<Document> {
+    evaluate_with_overrides(program, None, &ThemeOverrides::default())
+}
+
+/// Evaluate a parsed `.kdr` AST with optional external theme & Brand Kit overrides (e.g. from CLI
+/// `--theme` / `--brand` or Playground brand accent picker) so `$accent`, `$surface`, `$muted`,
+/// etc. inside the DSL resolve immediately against the active Brand Kit.
+pub fn evaluate_with_overrides(
+    program: &Program,
+    forced_theme: Option<&str>,
+    forced_overrides: &ThemeOverrides,
+) -> Result<Document> {
     let mut ctx = EvalCtx {
         scopes: vec![HashMap::new()],
         components: HashMap::new(),
         id_counter: 0,
         call_depth: 0,
-        theme_name: "obsidian".to_string(),
-        theme_overrides: ThemeOverrides::default(),
+        theme_name: forced_theme.unwrap_or("obsidian").to_string(),
+        theme_overrides: forced_overrides.clone(),
         tokens: std::collections::BTreeMap::new(),
     };
 
@@ -168,7 +179,9 @@ pub fn evaluate(program: &Program) -> Result<Document> {
                 name, overrides, ..
             } => {
                 let v = ctx.eval_expr(name)?;
-                ctx.theme_name = v.as_string();
+                if forced_theme.is_none() {
+                    ctx.theme_name = v.as_string();
+                }
                 let mut ov = ThemeOverrides::default();
                 for (k, expr) in overrides {
                     let val = ctx.eval_expr(expr)?;
@@ -195,6 +208,7 @@ pub fn evaluate(program: &Program) -> Result<Document> {
                     }
                 }
                 ctx.theme_overrides.merge(&ov);
+                ctx.theme_overrides.merge(forced_overrides);
             }
             Stmt::VarAssign { name, value, .. } => {
                 let v = ctx.eval_expr(value)?;

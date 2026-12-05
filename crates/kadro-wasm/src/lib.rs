@@ -12,7 +12,7 @@
 //! ```
 
 use kadro_core::*;
-use kadro_dsl::{dot_to_kdr, format_kdr, mermaid_to_kdr, parse_auto};
+use kadro_dsl::{dot_to_kdr, format_kdr, mermaid_to_kdr, parse_auto_with_overrides};
 use kadro_export::{
     build_inspect_report, export_css_tokens, export_react_tsx, export_standalone_html,
     export_w3c_tokens,
@@ -120,19 +120,15 @@ fn eval_doc(
     kadro_layout::LayoutDocument,
     kadro_lint::LintReport,
 )> {
-    let mut doc = parse_auto(source, None)?;
-    if let Some(th) = theme
-        && !th.is_empty()
-        && th != "auto"
-    {
-        doc.theme = th.to_string();
-    }
+    let forced_theme = theme.filter(|th| !th.is_empty() && *th != "auto");
+    let mut ov = ThemeOverrides::default();
     if let Some(hex) = brand_accent
         && !hex.trim().is_empty()
         && let Some(c) = Color::parse(hex)
     {
-        doc.theme_overrides.accent = Some(c);
+        ov.accent = Some(c);
     }
+    let mut doc = parse_auto_with_overrides(source, None, forced_theme, &ov)?;
     let (layout, lint) = if auto_fix {
         lint_and_fix(&mut doc, 4)?
     } else {

@@ -24,7 +24,7 @@ pub mod lexer;
 pub mod mermaid;
 pub mod parser;
 
-use kadro_core::{Document, KadroError, Result};
+use kadro_core::{Document, KadroError, Result, ThemeOverrides};
 
 pub use dot::dot_to_kdr;
 pub use fmt::format_kdr;
@@ -37,36 +37,58 @@ pub fn parse_kdr(src: &str) -> Result<Document> {
     eval::evaluate(&program)
 }
 
-/// Auto-detect and parse `.kdr`, `.json`, `.yaml`/`.yml`, or Mermaid input into a `Document`.
+/// Parse and evaluate a Kadro `.kdr` DSL source with optional external theme & Brand Kit overrides
+/// so `$accent`, `$surface`, `$muted`, etc. evaluate against the active Brand Kit.
+pub fn parse_kdr_with_overrides(
+    src: &str,
+    theme_override: Option<&str>,
+    overrides: &ThemeOverrides,
+) -> Result<Document> {
+    let program = parser::parse(src)?;
+    eval::evaluate_with_overrides(&program, theme_override, overrides)
+}
+
+/// Auto-detect and parse `.kdr`, `.json`, `.yaml`/`.yml`, Mermaid, or Graphviz DOT into a `Document`.
 pub fn parse_auto(src: &str, format_hint: Option<&str>) -> Result<Document> {
+    parse_auto_with_overrides(src, format_hint, None, &ThemeOverrides::default())
+}
+
+/// Auto-detect and parse `.kdr`, `.json`, `.yaml`/`.yml`, Mermaid, or Graphviz DOT with optional
+/// external theme & Brand Kit overrides applied during evaluation (propagating to `$accent` etc.).
+pub fn parse_auto_with_overrides(
+    src: &str,
+    format_hint: Option<&str>,
+    theme_override: Option<&str>,
+    overrides: &ThemeOverrides,
+) -> Result<Document> {
     let hint = format_hint.map(|s| s.trim().to_ascii_lowercase());
     let trimmed = src.trim_start();
-    match hint.as_deref() {
-        Some("json") => Ok(serde_json::from_str(src)?),
-        Some("yaml" | "yml") => {
-            serde_yaml_ng::from_str(src).map_err(|e| KadroError::Other(format!("YAML error: {e}")))
-        }
+    let import_theme = theme_override.unwrap_or("obsidian");
+    let mut doc = match hint.as_deref() {
+        Some("json") => serde_json::from_str(src)?,
+        Some("yaml" | "yml") => serde_yaml_ng::from_str(src)
+            .map_err(|e| KadroError::Other(format!("YAML error: {e}")))?,
         Some("mermaid" | "mmd") => {
-            let kdr = mermaid_to_kdr(src, "obsidian")?;
-            parse_kdr(&kdr)
+            let kdr = mermaid_to_kdr(src, import_theme)?;
+            parse_kdr_with_overrides(&kdr, theme_override, overrides)?
         }
         Some("dot" | "gv" | "graphviz") => {
-            let kdr = dot_to_kdr(src, "obsidian")?;
-            parse_kdr(&kdr)
+            let kdr = dot_to_kdr(src, import_theme)?;
+            parse_kdr_with_overrides(&kdr, theme_override, overrides)?
         }
-        Some("kdr" | "dsl") => parse_kdr(src),
+        Some("kdr" | "dsl") => parse_kdr_with_overrides(src, theme_override, overrides)?,
         _ => {
             let lower = trimmed.to_ascii_lowercase();
             if trimmed.starts_with('{') {
-                serde_json::from_str(src).map_err(KadroError::from)
+                serde_json::from_str(src).map_err(KadroError::from)?
             } else if lower.starts_with("digraph ")
                 || lower.starts_with("digraph{")
                 || lower.starts_with("strict digraph")
                 || lower.starts_with("strict graph")
                 || (lower.starts_with("graph ") && trimmed.contains('{'))
             {
-                let kdr = dot_to_kdr(src, "obsidian")?;
-                parse_kdr(&kdr)
+                let kdr = dot_to_kdr(src, import_theme)?;
+                parse_kdr_with_overrides(&kdr, theme_override, overrides)?
             } else if lower.starts_with("flowchart ")
                 || lower.starts_with("flowchart\n")
                 || lower.starts_with("flowchart\r")
@@ -75,13 +97,18 @@ pub fn parse_auto(src: &str, format_hint: Option<&str>) -> Result<Document> {
                 || lower.starts_with("erdiagram")
                 || lower.starts_with("statediagram")
             {
-                let kdr = mermaid_to_kdr(src, "obsidian")?;
-                parse_kdr(&kdr)
+                let kdr = mermaid_to_kdr(src, import_theme)?;
+                parse_kdr_with_overrides(&kdr, theme_override, overrides)?
             } else {
-                parse_kdr(src)
+                parse_kdr_with_overrides(src, theme_override, overrides)?
             }
         }
+    };
+    if let Some(th) = theme_override {
+        doc.theme = th.to_string();
     }
+    doc.theme_overrides.merge(overrides);
+    Ok(doc)
 }
 
 #[cfg(test)]

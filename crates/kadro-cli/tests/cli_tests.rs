@@ -530,5 +530,84 @@ fn cli_strict_lint_failure_diff_threshold_failure_and_batch() {
             .contains("Acme Cloud")
     );
 
+    // 13. `kadro batch` skips non-scene JSONs (like brand.json / package.json) and supports `--brand` + `--interactive`
+    let batch_in = dir.join("batch_in");
+    let batch_out = dir.join("batch_out");
+    std::fs::create_dir_all(&batch_in).unwrap();
+    std::fs::write(
+        batch_in.join("scene.kdr"),
+        "theme \"obsidian\"\nartboard \"BatchCard\" 600x260 {\n  card #c pad=16 { badge \"Tagged\" color=$accent }\n}\n",
+    )
+    .unwrap();
+    // Non-scene JSONs living alongside .kdr scenes must be cleanly skipped
+    std::fs::write(
+        batch_in.join("brand-kit.json"),
+        r##"{"base":"obsidian","accent":"#14b8a6","radius":14}"##,
+    )
+    .unwrap();
+    std::fs::write(batch_in.join("package.json"), r#"{"name":"docs-site"}"#).unwrap();
+    // Valid Scene IR JSON must still be rendered
+    let ir_doc = kadro_dsl::parse_kdr(
+        "theme \"obsidian\"\nartboard \"IR\" 480x220 {\n  text \"From IR\" size=20\n}\n",
+    )
+    .unwrap();
+    std::fs::write(
+        batch_in.join("ir-scene.json"),
+        serde_json::to_string_pretty(&ir_doc).unwrap(),
+    )
+    .unwrap();
+    let batch_st = kadro_bin()
+        .args([
+            "batch",
+            batch_in.to_str().unwrap(),
+            "--out-dir",
+            batch_out.to_str().unwrap(),
+            "--brand",
+            batch_in.join("brand-kit.json").to_str().unwrap(),
+            "--svg",
+            "--interactive",
+            "--fix",
+            "--strict",
+        ])
+        .status()
+        .unwrap();
+    assert!(
+        batch_st.success(),
+        "`kadro batch` should skip non-scene JSONs and render scenes with --brand"
+    );
+    let batch_scene_svg = std::fs::read_to_string(batch_out.join("scene.svg")).unwrap();
+    assert!(
+        batch_scene_svg.contains("#14b8a6"),
+        "expected Brand Kit accent #14b8a6 in batch SVG"
+    );
+    assert!(
+        batch_scene_svg.contains("role=\"img\""),
+        "expected interactive ARIA role in batch SVG"
+    );
+    assert!(batch_out.join("ir-scene.svg").exists());
+    assert!(!batch_out.join("brand-kit.svg").exists());
+    assert!(!batch_out.join("package.svg").exists());
+
+    // 14. `kadro watch --once` also skips non-scene JSONs and applies `--brand`
+    let watch_out = dir.join("watch_out");
+    let watch_st = kadro_bin()
+        .args([
+            "watch",
+            batch_in.to_str().unwrap(),
+            "--out-dir",
+            watch_out.to_str().unwrap(),
+            "--brand",
+            batch_in.join("brand-kit.json").to_str().unwrap(),
+            "--svg",
+            "--fix",
+            "--strict",
+            "--once",
+        ])
+        .status()
+        .unwrap();
+    assert!(watch_st.success());
+    assert!(watch_out.join("scene.svg").exists());
+    assert!(!watch_out.join("brand-kit.svg").exists());
+
     let _ = std::fs::remove_dir_all(&dir);
 }

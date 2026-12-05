@@ -104,8 +104,9 @@ kadro render postmortem.kdr --brand examples/brand-sunset.json --interactive --f
 # 2. 一行命令横向对比同一场景在多套主题（含暗黑/浅色/蓝图/手绘）下的自动适配效果
 kadro themes sprint.kdr --themes obsidian,paper,blueprint,sketch --png theme-comparison.png
 
-# 3. 零 DSL 一键生成 OpenGraph / 发布宣传卡（支持 KPI 指标与矢量二维码）
-kadro og --title "Kadro v1.7" --subtitle "纯 Rust 无头矢量设计与视觉质检引擎" --stat "Layout=1.7ms" --qr "https://sinfinal.github.io/kadro/" --png og.png
+# 3. 零 DSL 一键生成 OpenGraph / 发布宣传卡与 Brand Kit 品牌色卡
+kadro og --title "Kadro v2.1" --subtitle "纯 Rust 无头矢量设计与视觉质检引擎" --stat "Layout=1.7ms" --qr "https://sinfinal.github.io/kadro/" --png og.png
+kadro brand --name "Sunset AI" --base obsidian --accent "#f97316" --out brand.json --css tokens.css --preview brand-guide.png
 
 # 4. 扫描并自动渲染嵌入 Markdown 文档中的 ```kadro 代码块（幂等更新）
 kadro md docs/architecture.md --out-dir docs/assets/ --png --fix --strict --write
@@ -115,9 +116,10 @@ kadro import examples/mermaid-erd.mmd --theme obsidian --out erd.kdr
 kadro import examples/graphviz-upgrade.dot --from dot --theme obsidian --out graph.kdr
 kadro chart examples/benchmark-data.csv --type bar --title "管线耗时对比" --unit "ms" --png chart.png
 
-# 6. 启动内置本地 Live Studio 2.0 或无头热监听（kadro watch）
+# 6. 启动内置本地 Live Studio 2.1、批量品牌渲染或无头热监听
 kadro serve sprint.kdr --port 7744
-kadro watch docs/diagrams/ --out-dir docs/assets/ --svg --png --fix
+kadro batch examples/ --out-dir dist/ --brand examples/brand-sunset.json --svg --png --fix --strict
+kadro watch docs/diagrams/ --out-dir docs/assets/ --brand brand.json --svg --png --fix
 
 # 7. 运行本机真实性能基准
 kadro bench --iterations 15
@@ -128,7 +130,7 @@ kadro bench --iterations 15
   <br/><sub><b>多主题一键横向对比图（<code>kadro themes</code>）</b> —— 同一份 <code>.kdr</code> 代码在 <code>obsidian</code>、<code>paper</code>、<code>blueprint</code>、<code>sketch</code> 四种视觉风格下自动完成 WCAG 对比度修复</sub>
 </p>
 
-> 仓库内置 **VS Code / Cursor / Windsurf / Antigravity 语法高亮与代码片段插件**（[`editors/vscode-kadro/`](editors/vscode-kadro/README.md)）、**Shell 自动补全**（`kadro completions bash|zsh|fish|powershell`）、**一键品牌规范卡生成**（`kadro brand`）与可复用 **GitHub Action**（`uses: Sinfinal/kadro@v2.1.0`）。
+> 仓库内置 **VS Code / Cursor / Windsurf / Antigravity 语法高亮与代码片段插件**（[`editors/vscode-kadro/`](editors/vscode-kadro/README.md)）、**Shell 自动补全**（`kadro completions bash|zsh|fish|powershell`）、**一键品牌规范卡生成**（`kadro brand`）与可复用 **GitHub Action**（`uses: Sinfinal/kadro@v2.1.1`）。
 
 ---
 

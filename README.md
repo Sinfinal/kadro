@@ -207,12 +207,12 @@ kadro chart examples/benchmark-data.csv --type bar --title "Pipeline Latency" --
   <img src="assets/showcase/mermaid-state.png" alt="Mermaid State Machine Upgraded by Kadro" width="100%" />
 </p>
 
-### 4. Launch Embedded Live Preview Studio 2.0
+### 4. Launch Embedded Live Preview Studio 2.1
 
 ```bash
 kadro serve plan.kdr --port 7744
 ```
-Opens a zero-dependency local web studio with live `.kdr` editing, file hot-reload, all 12 themes, template switcher, Ctrl+scroll zoom & drag-pan, click-to-jump-to-DSL-line inspector, built-in **Visual Diff (SSIM heatmap vs pinned baseline)**, Mermaid importer modal, and one-click SVG/PNG/PDF/TSX/CSS-token exports.
+Opens a zero-dependency local web studio with live `.kdr` editing, file hot-reload, quick theme swatch dots, live Brand Accent picker, `A11y` interactive SVG toggle, 1-click `.kdr` formatter, template switcher, Ctrl+scroll zoom & drag-pan, click-to-jump-to-DSL-line inspector, built-in **Visual Diff (SSIM heatmap vs pinned baseline)**, Mermaid + Graphviz DOT importer modal, and one-click SVG/PNG/PDF/TSX/CSS-token exports.
 
 ### 5. Markdown Auto-Embedder (`kadro md`), Watch Mode, GitHub Action & Editor Support
 
@@ -234,12 +234,14 @@ kadro diff baseline.png candidate.png --out diff-heatmap.png --threshold 0.995
 - **Reusable GitHub Action**: Drop directly into `.github/workflows/diagrams.yml`:
 
 ```yaml
-- uses: Sinfinal/kadro@v2.1.0
+- uses: Sinfinal/kadro@v2.1.1
   with:
     input: docs/diagrams/
     out-dir: docs/assets/
+    brand: brand.json       # optional shared Brand Kit
     svg: true
     png: true
+    interactive: true
     strict: true
 ```
 
@@ -302,12 +304,12 @@ Read https://raw.githubusercontent.com/Sinfinal/kadro/main/docs/agent-setup.md a
 | `kadro og` | Generate 1200×630 OpenGraph / social cards with KPI stats & vector QR codes in 1 command |
 | `kadro chart <data>` | Plot single- or multi-series vector charts (`bar`/`line`/`area`/`donut`/`radar`/etc.) from CSV or JSON |
 | `kadro md <file.md>` | Extract, render, lint, and idempotently embed ```` ```kadro ```` blocks directly inside Markdown docs |
-| `kadro watch <path>` | Watch a file or directory and re-render on save (`--once` for CI) |
-| `kadro batch <dir>` | Render an entire folder of `.kdr`/`.mmd`/`.dot` scenes in one pass with shared font cache & `--strict` gate |
+| `kadro watch <path>` | Watch a file or directory and re-render on save (`--brand`, `--interactive`, `--once` for CI) |
+| `kadro batch <dir>` | Render an entire folder of `.kdr`/`.mmd`/`.dot`/Scene IR `.json` files in one pass (`--brand`, `--interactive`, `--strict`) |
 | `kadro lint <file>` | Run all 12 deterministic visual craftsmanship checks (`--fix`, `--strict`, `--json`) |
 | `kadro inspect <file>` | Output exact bounding boxes, effective composited backgrounds, and WCAG ratios |
 | `kadro diff <a> <b>` | Compute SSIM, MAE, changed-pixel heatmap PNG, and semantic layout shift diff |
-| `kadro serve [file]` | Start embedded Live Studio 2.0 with hot-reload, pan/zoom, overlays, visual diff, and exports |
+| `kadro serve [file]` | Start embedded Live Studio 2.1 with hot-reload, Brand Accent picker, A11y toggle, visual diff, and exports |
 | `kadro mcp [--http]` | Run ultra-lean 5-tool JSON-RPC 2.0 MCP server over stdio or Streamable HTTP |
 | `kadro import <file>` | Convert Mermaid (`flowchart`/`sequence`/`erDiagram`/`state`) or Graphviz DOT (`.dot`) to themed `.kdr` |
 | `kadro init [template]` | Scaffold a `.kdr` scene from 20 built-in templates |

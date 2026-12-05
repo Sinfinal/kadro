@@ -2,6 +2,16 @@
 
 All notable changes to **Kadro** will be documented in this file.
 
+## [2.1.1] - 2026-12-06
+
+### Fixed
+- **Smart Scene IR JSON Detection in `kadro batch` and `kadro watch`**: Directory scans now verify `.json` files match the Scene IR schema (`theme` + `artboards`) before rendering, cleanly skipping co-located Brand Kit JSONs (`brand-*.json`), `package.json`, or W3C Design Token files instead of failing with a parse error.
+- **Full DSL Token Propagation for `--brand` & Playground Accent Overrides (`parse_auto_with_overrides`)**: External Brand Kit / `--theme` / Playground Brand Accent overrides are now injected before `.kdr` expression evaluation, so explicit `$accent`, `$surface`, `$muted`, `lighten($accent, ...)`, etc. inside scenes resolve against the active Brand Kit everywhere (CLI, Live Studio 2.1, and WASM Playground).
+
+### Added
+- **`--brand <brand.json>` & `--interactive` for `kadro batch`, `kadro watch`, and `action.yml`**: Teams can now batch-render or continuously watch an entire diagrams directory with a single shared Brand Kit and accessible/interactive SVG output — both locally and via the reusable GitHub Action (`Sinfinal/kadro@v2.1.1`).
+- **Shell Completions `--base` Theme Support**: `kadro completions` (`bash`, `zsh`, `powershell`) now tab-completes all 12 built-in themes after `kadro brand --base`.
+
 ## [2.1.0] - 2026-12-06
 
 ### Added

@@ -50,7 +50,7 @@ _kadro_completions() {{
   fi
 
   case "$prev" in
-    --theme|--themes)
+    --theme|--themes|--base)
       COMPREPLY=( $(compgen -W "{themes_str} all dark light" -- "$cur") )
       return 0
       ;;
@@ -101,7 +101,7 @@ _kadro() {{
     catalog) _values 'kind' templates themes icons ;;
     completions) _values 'shell' bash zsh fish powershell ;;
     *)
-      if [[ "$words[CURRENT-1]" == "--theme" || "$words[CURRENT-1]" == "--themes" ]]; then
+      if [[ "$words[CURRENT-1]" == "--theme" || "$words[CURRENT-1]" == "--themes" || "$words[CURRENT-1]" == "--base" ]]; then
         _describe 'theme' themes
       else
         _files
@@ -153,7 +153,7 @@ Register-ArgumentCompleter -Native -CommandName kadro -ScriptBlock {{
     @('templates', 'themes', 'icons')
   }} elseif ($tokens[1] -eq 'completions') {{
     @('bash', 'zsh', 'fish', 'powershell')
-  }} elseif ($tokens[-1] -eq '--theme' -or $tokens[-1] -eq '--themes') {{
+  }} elseif ($tokens[-1] -eq '--theme' -or $tokens[-1] -eq '--themes' -or $tokens[-1] -eq '--base') {{
     $themes
   }} else {{
     @()

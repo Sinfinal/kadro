@@ -7,7 +7,10 @@ mod themes_cli;
 
 use clap::{Args, Parser, Subcommand};
 use kadro_core::*;
-use kadro_dsl::{KADRO_DSL_SPEC, KADRO_GBNF, dot_to_kdr, format_kdr, mermaid_to_kdr, parse_auto};
+use kadro_dsl::{
+    KADRO_DSL_SPEC, KADRO_GBNF, dot_to_kdr, format_kdr, mermaid_to_kdr, parse_auto,
+    parse_auto_with_overrides,
+};
 use kadro_export::{
     build_inspect_report, export_css_tokens, export_react_tsx, export_standalone_html,
     export_w3c_tokens,
@@ -120,7 +123,7 @@ struct EvalArgs {
 
 #[derive(Args)]
 struct BatchArgs {
-    /// Input directory containing .kdr / .mmd / .dot files.
+    /// Input directory containing .kdr / .mmd / .dot / Scene IR .json files.
     input_dir: PathBuf,
     /// Output directory for rendered files.
     #[arg(short, long, default_value = "dist")]
@@ -139,6 +142,12 @@ struct BatchArgs {
     strict: bool,
     #[arg(long)]
     theme: Option<String>,
+    /// Optional Brand Kit JSON file applied to every scene in the batch.
+    #[arg(long)]
+    brand: Option<PathBuf>,
+    /// Emit accessible/interactive SVGs (ARIA labels, hover states, native tooltips).
+    #[arg(long)]
+    interactive: bool,
 }
 
 #[derive(Args)]
@@ -200,6 +209,12 @@ struct WatchArgs {
     strict: bool,
     #[arg(long)]
     theme: Option<String>,
+    /// Optional Brand Kit JSON file applied to watched scenes.
+    #[arg(long)]
+    brand: Option<PathBuf>,
+    /// Emit accessible/interactive SVGs (ARIA labels, hover states, native tooltips).
+    #[arg(long)]
+    interactive: bool,
     /// Poll interval in milliseconds.
     #[arg(long, default_value_t = 400)]
     interval: u64,
@@ -513,6 +528,8 @@ fn run(cli: Cli) -> Result<ExitCode> {
             a.fix,
             a.strict,
             a.theme.as_deref(),
+            a.brand.as_deref(),
+            a.interactive,
         ),
         Commands::Bench { iterations, json } => run_bench(iterations, json),
         Commands::Og(a) => cmd_og(*a),
@@ -527,6 +544,8 @@ fn run(cli: Cli) -> Result<ExitCode> {
             a.fix,
             a.strict,
             a.theme.as_deref(),
+            a.brand.as_deref(),
+            a.interactive,
             a.interval,
             a.once,
         ),
@@ -1149,6 +1168,48 @@ fn run_fmt(inputs: &[String], write: bool, check: bool) -> Result<ExitCode> {
     Ok(ExitCode::SUCCESS)
 }
 
+/// Return `true` when `path` is a Kadro scene source file (`.kdr`, `.mmd`, `.dot`, `.gv`, or
+/// a Kadro Scene IR `.json` containing an `"artboards"` array). Non-scene JSON files living in the
+/// same folder — such as Brand Kit `brand-*.json`, `package.json`, or W3C token files — are skipped.
+fn is_scene_file(path: &Path) -> bool {
+    if !path.is_file() {
+        return false;
+    }
+    let Some(ext) = path.extension().and_then(|e| e.to_str()) else {
+        return false;
+    };
+    match ext.to_ascii_lowercase().as_str() {
+        "kdr" | "mmd" | "dot" | "gv" => true,
+        "json" => std::fs::read_to_string(path)
+            .ok()
+            .and_then(|s| serde_json::from_str::<serde_json::Value>(&s).ok())
+            .is_some_and(|v| {
+                v.get("artboards").is_some_and(serde_json::Value::is_array)
+                    && v.get("theme").is_some_and(serde_json::Value::is_string)
+            }),
+        _ => false,
+    }
+}
+
+fn load_brand_overrides(
+    brand_path: Option<&Path>,
+    cli_theme: Option<&str>,
+) -> Result<(Option<String>, ThemeOverrides)> {
+    let mut base = None;
+    let mut ov = ThemeOverrides::default();
+    if let Some(bp) = brand_path {
+        let raw_brand = std::fs::read_to_string(bp)?;
+        let (b, loaded) = ThemeOverrides::from_json_str(&raw_brand)?;
+        base = b;
+        ov.merge(&loaded);
+    }
+    if let Some(th) = cli_theme {
+        base = Some(th.to_string());
+    }
+    Ok((base, ov))
+}
+
+#[inline(never)]
 #[allow(clippy::too_many_arguments)]
 fn run_watch(
     input: &Path,
@@ -1161,6 +1222,8 @@ fn run_watch(
     fix: bool,
     strict: bool,
     theme: Option<&str>,
+    brand_path: Option<&Path>,
+    interactive: bool,
     interval_ms: u64,
     once: bool,
 ) -> Result<ExitCode> {
@@ -1186,14 +1249,7 @@ fn run_watch(
             let mut list: Vec<PathBuf> = std::fs::read_dir(input)?
                 .filter_map(std::result::Result::ok)
                 .map(|e| e.path())
-                .filter(|p| {
-                    p.extension().and_then(|e| e.to_str()).is_some_and(|e| {
-                        matches!(
-                            e.to_ascii_lowercase().as_str(),
-                            "kdr" | "mmd" | "dot" | "gv" | "json"
-                        )
-                    })
-                })
+                .filter(|p| is_scene_file(p))
                 .collect();
             list.sort();
             list
@@ -1221,10 +1277,13 @@ fn run_watch(
                 .map(|s| s.to_ascii_lowercase());
             let render_one = || -> Result<kadro_lint::LintReport> {
                 let src = std::fs::read_to_string(&path)?;
-                let mut doc = parse_auto(&src, ext.as_deref())?;
-                if let Some(th) = theme {
-                    doc.theme = th.to_string();
-                }
+                let (forced_th, brand_ov) = load_brand_overrides(brand_path, theme)?;
+                let mut doc = parse_auto_with_overrides(
+                    &src,
+                    ext.as_deref(),
+                    forced_th.as_deref(),
+                    &brand_ov,
+                )?;
                 let (layout, lint) = if fix {
                     lint_and_fix(&mut doc, 4)?
                 } else {
@@ -1233,7 +1292,10 @@ fn run_watch(
                     (l, r)
                 };
 
-                let opts = SvgOptions::default();
+                let opts = SvgOptions {
+                    interactive,
+                    ..SvgOptions::default()
+                };
                 let multi = layout.artboards.len() > 1;
                 if want_svg {
                     for (i, ab) in layout.artboards.iter().enumerate() {
@@ -1405,18 +1467,8 @@ fn run_render_pipeline(
     json_out: bool,
 ) -> Result<ExitCode> {
     let t0 = Instant::now();
-    let mut doc = parse_auto(src, hint)?;
-    if let Some(bp) = brand_path {
-        let raw_brand = std::fs::read_to_string(bp)?;
-        let (base_th, ov) = ThemeOverrides::from_json_str(&raw_brand)?;
-        if let Some(b) = base_th {
-            doc.theme = b;
-        }
-        doc.theme_overrides.merge(&ov);
-    }
-    if let Some(th) = theme {
-        doc.theme = th;
-    }
+    let (forced_th, brand_ov) = load_brand_overrides(brand_path, theme.as_deref())?;
+    let mut doc = parse_auto_with_overrides(src, hint, forced_th.as_deref(), &brand_ov)?;
     let t_parse = t0.elapsed();
 
     let (layout, lint) = if fix {
@@ -1532,6 +1584,7 @@ fn run_render_pipeline(
     }
 }
 
+#[inline(never)]
 #[allow(clippy::too_many_arguments)]
 fn run_batch(
     input_dir: &Path,
@@ -1543,28 +1596,25 @@ fn run_batch(
     fix: bool,
     strict: bool,
     theme: Option<&str>,
+    brand_path: Option<&Path>,
+    interactive: bool,
 ) -> Result<ExitCode> {
     let want_svg = emit_svg || (!emit_png && !emit_pdf);
     let mut files: Vec<PathBuf> = std::fs::read_dir(input_dir)?
         .filter_map(std::result::Result::ok)
         .map(|e| e.path())
-        .filter(|p| {
-            p.extension().and_then(|e| e.to_str()).is_some_and(|e| {
-                matches!(
-                    e.to_ascii_lowercase().as_str(),
-                    "kdr" | "mmd" | "dot" | "gv" | "json"
-                )
-            })
-        })
+        .filter(|p| is_scene_file(p))
         .collect();
     files.sort();
 
     if files.is_empty() {
         return Err(KadroError::Other(format!(
-            "No .kdr/.mmd/.json files found in {}",
+            "No .kdr/.mmd/.dot/Scene IR .json files found in {}",
             input_dir.display()
         )));
     }
+
+    let (forced_th, brand_ov) = load_brand_overrides(brand_path, theme)?;
 
     std::fs::create_dir_all(out_dir)?;
     let t0 = Instant::now();
@@ -1577,10 +1627,8 @@ fn run_batch(
             .and_then(|e| e.to_str())
             .map(|s| s.to_ascii_lowercase());
         let src = std::fs::read_to_string(path)?;
-        let mut doc = parse_auto(&src, ext.as_deref())?;
-        if let Some(th) = theme {
-            doc.theme = th.to_string();
-        }
+        let mut doc =
+            parse_auto_with_overrides(&src, ext.as_deref(), forced_th.as_deref(), &brand_ov)?;
         let (layout, lint) = if fix {
             lint_and_fix(&mut doc, 4)?
         } else {
@@ -1591,7 +1639,10 @@ fn run_batch(
         if !lint.passed {
             failed += 1;
         }
-        let opts = SvgOptions::default();
+        let opts = SvgOptions {
+            interactive,
+            ..SvgOptions::default()
+        };
         let multi = layout.artboards.len() > 1;
         if want_svg {
             for (i, ab) in layout.artboards.iter().enumerate() {

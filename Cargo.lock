@@ -382,7 +382,7 @@ checksum = "3bd1574e617a9a6c1f8f8181bd7e841e1f20e4277607ef28945765188d6284d4"
 
 [[package]]
 name = "kadro-cli"
-version = "2.1.0"
+version = "2.1.1"
 dependencies = [
  "clap",
  "kadro-core",
@@ -398,7 +398,7 @@ dependencies = [
 
 [[package]]
 name = "kadro-core"
-version = "2.1.0"
+version = "2.1.1"
 dependencies = [
  "serde",
  "serde_json",
@@ -407,7 +407,7 @@ dependencies = [
 
 [[package]]
 name = "kadro-dsl"
-version = "2.1.0"
+version = "2.1.1"
 dependencies = [
  "kadro-core",
  "serde",
@@ -417,7 +417,7 @@ dependencies = [
 
 [[package]]
 name = "kadro-export"
-version = "2.1.0"
+version = "2.1.1"
 dependencies = [
  "kadro-core",
  "kadro-dsl",
@@ -430,7 +430,7 @@ dependencies = [
 
 [[package]]
 name = "kadro-layout"
-version = "2.1.0"
+version = "2.1.1"
 dependencies = [
  "kadro-core",
  "kadro-dsl",
@@ -441,7 +441,7 @@ dependencies = [
 
 [[package]]
 name = "kadro-lint"
-version = "2.1.0"
+version = "2.1.1"
 dependencies = [
  "kadro-core",
  "kadro-dsl",
@@ -452,7 +452,7 @@ dependencies = [
 
 [[package]]
 name = "kadro-mcp"
-version = "2.1.0"
+version = "2.1.1"
 dependencies = [
  "base64",
  "kadro-core",
@@ -468,7 +468,7 @@ dependencies = [
 
 [[package]]
 name = "kadro-render"
-version = "2.1.0"
+version = "2.1.1"
 dependencies = [
  "base64",
  "fontdb",
@@ -488,7 +488,7 @@ dependencies = [
 
 [[package]]
 name = "kadro-studio"
-version = "2.1.0"
+version = "2.1.1"
 dependencies = [
  "base64",
  "kadro-core",
@@ -504,7 +504,7 @@ dependencies = [
 
 [[package]]
 name = "kadro-wasm"
-version = "2.1.0"
+version = "2.1.1"
 dependencies = [
  "kadro-core",
  "kadro-dsl",

@@ -45,6 +45,14 @@ inputs:
     description: "Optional global theme override (e.g. obsidian, linear, paper)."
     required: false
     default: ""
+  brand:
+    description: "Optional path to a Brand Kit JSON file (`brand.json`) applied to all scenes."
+    required: false
+    default: ""
+  interactive:
+    description: "Emit accessible/interactive SVGs (ARIA roles, pure-CSS hover states, tooltips)."
+    required: false
+    default: "false"
 
 runs:
   using: "composite"
@@ -95,6 +103,8 @@ runs:
         DO_FIX: ${{ inputs.fix }}
         DO_STRICT: ${{ inputs.strict }}
         THEME: ${{ inputs.theme }}
+        BRAND: ${{ inputs.brand }}
+        INTERACTIVE: ${{ inputs.interactive }}
       run: |
         set -euo pipefail
         ARGS=(watch "$INPUT_PATH" --out-dir "$OUT_DIR" --scale "$SCALE" --once)
@@ -104,4 +114,6 @@ runs:
         [ "$DO_FIX" = "true" ] && ARGS+=(--fix)
         [ "$DO_STRICT" = "true" ] && ARGS+=(--strict)
         [ -n "$THEME" ] && ARGS+=(--theme "$THEME")
+        [ -n "$BRAND" ] && ARGS+=(--brand "$BRAND")
+        [ "$INTERACTIVE" = "true" ] && ARGS+=(--interactive)
         kadro "${ARGS[@]}"
