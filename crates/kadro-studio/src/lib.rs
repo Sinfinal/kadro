@@ -1,6 +1,6 @@
 use base64::Engine;
 use kadro_core::*;
-use kadro_dsl::{mermaid_to_kdr, parse_auto};
+use kadro_dsl::{dot_to_kdr, format_kdr, mermaid_to_kdr, parse_auto};
 use kadro_export::{build_inspect_report, export_css_tokens, export_react_tsx};
 use kadro_layout::solve_document;
 use kadro_lint::{lint_and_fix, lint_layout};
@@ -48,6 +48,18 @@ struct MermaidReq {
     mermaid: String,
     #[serde(default = "default_theme")]
     theme: String,
+}
+
+#[derive(Debug, Deserialize)]
+struct DotReq {
+    dot: String,
+    #[serde(default = "default_theme")]
+    theme: String,
+}
+
+#[derive(Debug, Deserialize)]
+struct FormatReq {
+    source: String,
 }
 
 fn default_scale() -> f32 {
@@ -168,6 +180,28 @@ pub fn dispatch_request(
                 Err(e) => json_error(200, &e.to_string()),
             },
             Err(e) => json_error(400, &format!("Invalid Mermaid import request: {e}")),
+        };
+    }
+
+    if *method == Method::Post && url == "/api/import/dot" {
+        return match serde_json::from_str::<DotReq>(body) {
+            Ok(r) => match dot_to_kdr(&r.dot, &r.theme) {
+                Ok(kdr) => Response::from_string(json!({ "ok": true, "kdr": kdr }).to_string())
+                    .with_header(Header::from_bytes("Content-Type", "application/json").unwrap()),
+                Err(e) => json_error(200, &e.to_string()),
+            },
+            Err(e) => json_error(400, &format!("Invalid Graphviz DOT import request: {e}")),
+        };
+    }
+
+    if *method == Method::Post && url == "/api/format" {
+        return match serde_json::from_str::<FormatReq>(body) {
+            Ok(r) => match format_kdr(&r.source) {
+                Ok(kdr) => Response::from_string(json!({ "ok": true, "kdr": kdr }).to_string())
+                    .with_header(Header::from_bytes("Content-Type", "application/json").unwrap()),
+                Err(e) => json_error(200, &e.to_string()),
+            },
+            Err(e) => json_error(400, &format!("Invalid format request: {e}")),
         };
     }
 
@@ -807,5 +841,36 @@ mod tests {
         assert_eq!(code, 200);
         assert!(css.contains("--kadro-accent:"));
         assert!(css.contains("@theme"));
+
+        let dot_req = serde_json::json!({
+            "dot": "digraph G { a -> b [label=\"RPC\"]; }",
+            "theme": "obsidian"
+        })
+        .to_string();
+        let (code, dot_res) = read_body(dispatch_request(
+            &Method::Post,
+            "/api/import/dot",
+            &dot_req,
+            initial,
+            None,
+        ));
+        assert_eq!(code, 200);
+        let dv2: serde_json::Value = serde_json::from_str(&dot_res).unwrap();
+        assert_eq!(dv2["ok"], true);
+        assert!(dv2["kdr"].as_str().unwrap().contains("connect #a -> #b"));
+
+        let fmt_req =
+            serde_json::json!({ "source": "artboard \"A\" 400x200{\ntext \"Hi\"\n}" }).to_string();
+        let (code, fmt_res) = read_body(dispatch_request(
+            &Method::Post,
+            "/api/format",
+            &fmt_req,
+            initial,
+            None,
+        ));
+        assert_eq!(code, 200);
+        let fv: serde_json::Value = serde_json::from_str(&fmt_res).unwrap();
+        assert_eq!(fv["ok"], true);
+        assert!(fv["kdr"].as_str().unwrap().contains("  text \"Hi\""));
     }
 }

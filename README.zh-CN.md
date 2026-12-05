@@ -95,30 +95,39 @@ git clone https://github.com/Sinfinal/kadro.git
 cd kadro
 cargo install --path crates/kadro-cli --locked
 
-# 1. 从 17 套内置模板快速初始化，导出 SVG / Retina PNG / 矢量 PDF / 演示模式 HTML / React TSX / CSS & Tailwind v4 Tokens
+# 1. 从 17 套内置模板快速初始化、格式化并导出 SVG / Retina PNG / 矢量 PDF / 演示模式 HTML / React TSX / CSS Tokens
 kadro init kanban-sprint --out sprint.kdr
+kadro fmt sprint.kdr --write
 kadro render sprint.kdr --fix --strict --svg sprint.svg --png sprint.png --pdf sprint.pdf --html deck.html --tsx Sprint.tsx --css-tokens tokens.css
 
-# 2. 零 DSL 一键生成 OpenGraph / 发布宣传卡（支持 KPI 指标与矢量二维码）
-kadro og --title "Kadro v1.5" --subtitle "纯 Rust 无头矢量设计与视觉质检引擎" --stat "Layout=1.7ms" --qr "https://sinfinal.github.io/kadro/" --png og.png
+# 2. 一行命令横向对比同一场景在多套主题（含暗黑/浅色/蓝图/手绘）下的自动适配效果
+kadro themes sprint.kdr --themes obsidian,paper,blueprint,sketch --png theme-comparison.png
 
-# 3. 扫描并自动渲染嵌入 Markdown 文档中的 ```kadro 代码块（幂等更新）
+# 3. 零 DSL 一键生成 OpenGraph / 发布宣传卡（支持 KPI 指标与矢量二维码）
+kadro og --title "Kadro v1.7" --subtitle "纯 Rust 无头矢量设计与视觉质检引擎" --stat "Layout=1.7ms" --qr "https://sinfinal.github.io/kadro/" --png og.png
+
+# 4. 扫描并自动渲染嵌入 Markdown 文档中的 ```kadro 代码块（幂等更新）
 kadro md docs/architecture.md --out-dir docs/assets/ --png --fix --strict --write
 
-# 4. 一键升级 Mermaid（flowchart / sequenceDiagram / erDiagram / stateDiagram-v2）与 Graphviz DOT（.dot），或将 CSV/JSON 直出矢量图表
+# 5. 一键升级 Mermaid（4 种语法）与 Graphviz DOT（.dot），或将 CSV/JSON 直出矢量图表
 kadro import examples/mermaid-erd.mmd --theme obsidian --out erd.kdr
 kadro import examples/graphviz-upgrade.dot --from dot --theme obsidian --out graph.kdr
 kadro chart examples/benchmark-data.csv --type bar --title "管线耗时对比" --unit "ms" --png chart.png
 
-# 5. 启动内置本地 Live Studio 2.0 或无头热监听（kadro watch）
+# 6. 启动内置本地 Live Studio 2.0 或无头热监听（kadro watch）
 kadro serve sprint.kdr --port 7744
 kadro watch docs/diagrams/ --out-dir docs/assets/ --svg --png --fix
 
-# 6. 运行本机真实性能基准
+# 7. 运行本机真实性能基准
 kadro bench --iterations 15
 ```
 
-> 仓库内置 **VS Code / Cursor / Windsurf / Antigravity 语法高亮与代码片段插件**（[`editors/vscode-kadro/`](editors/vscode-kadro/README.md)）与可复用 **GitHub Action**（`uses: Sinfinal/kadro@v1.5.0`）。
+<p align="center">
+  <img src="assets/showcase/theme-comparison.png" alt="同一场景 4 套主题一键横向对比图" width="100%" />
+  <br/><sub><b>多主题一键横向对比图（<code>kadro themes</code>）</b> —— 同一份 <code>.kdr</code> 代码在 <code>obsidian</code>、<code>paper</code>、<code>blueprint</code>、<code>sketch</code> 四种视觉风格下自动完成 WCAG 对比度修复</sub>
+</p>
+
+> 仓库内置 **VS Code / Cursor / Windsurf / Antigravity 语法高亮与代码片段插件**（[`editors/vscode-kadro/`](editors/vscode-kadro/README.md)）与可复用 **GitHub Action**（`uses: Sinfinal/kadro@v1.7.0`）。
 
 ---
 

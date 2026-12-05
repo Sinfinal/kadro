@@ -386,5 +386,55 @@ fn cli_strict_lint_failure_diff_threshold_failure_and_batch() {
     let schema_val: serde_json::Value = serde_json::from_slice(&schema_out.stdout).unwrap();
     assert_eq!(schema_val["title"], "Kadro Scene Document");
 
+    // 7. `kadro fmt --check` -> `--write` -> `--check` roundtrip
+    let messy = dir.join("messy.kdr");
+    std::fs::write(
+        &messy,
+        "theme \"obsidian\"\nartboard \"Fmt\" 400x200{\ntext \"Hi\" size=18\n}\n",
+    )
+    .unwrap();
+    let chk_fail = kadro_bin()
+        .args(["fmt", messy.to_str().unwrap(), "--check"])
+        .status()
+        .unwrap();
+    assert!(
+        !chk_fail.success(),
+        "`fmt --check` should fail on unformatted file"
+    );
+    let fmt_ok = kadro_bin()
+        .args(["fmt", messy.to_str().unwrap(), "--write"])
+        .status()
+        .unwrap();
+    assert!(fmt_ok.success());
+    let chk_pass = kadro_bin()
+        .args(["fmt", messy.to_str().unwrap(), "--check"])
+        .status()
+        .unwrap();
+    assert!(
+        chk_pass.success(),
+        "`fmt --check` should succeed after `--write`"
+    );
+
+    // 8. `kadro themes` multi-theme comparison contact sheet (SVG + JSON)
+    let sheet_svg = dir.join("sheet.svg");
+    let themes_out = kadro_bin()
+        .args([
+            "themes",
+            messy.to_str().unwrap(),
+            "--themes",
+            "obsidian,paper",
+            "--svg",
+            sheet_svg.to_str().unwrap(),
+            "--json",
+        ])
+        .output()
+        .unwrap();
+    assert!(themes_out.status.success());
+    let tv: serde_json::Value = serde_json::from_slice(&themes_out.stdout).unwrap();
+    assert_eq!(tv["ok"], true);
+    assert_eq!(tv["themes"].as_array().unwrap().len(), 2);
+    let sheet_txt = std::fs::read_to_string(&sheet_svg).unwrap();
+    assert!(sheet_txt.contains("OBSIDIAN") && sheet_txt.contains("PAPER"));
+
     let _ = std::fs::remove_dir_all(&dir);
 }

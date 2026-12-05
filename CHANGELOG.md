@@ -2,6 +2,21 @@
 
 All notable changes to **Kadro** will be documented in this file.
 
+## [1.7.0] - 2026-12-06
+
+### Added
+- **Canonical `.kdr` DSL Formatter (`kadro fmt` & WASM `op: "format"`)**: Deterministic, comment-preserving 2-space formatter (`crates/kadro-dsl/src/fmt.rs`) that preserves `//` line comments, `/* ... */` block comments, and raw triple-quoted `"""..."""` code blocks untouched, with `--write` and CI-friendly `--check` exit codes.
+- **Multi-Theme Visual Contact Sheet Generator (`kadro themes`)**: Renders any scene side-by-side across chosen built-in themes (`obsidian,paper,blueprint,sketch`, `dark`, `light`, or `all` 12 themes) into a single ID-isolated strict SVG 1.1 or Retina PNG comparison grid with per-tile WCAG auto-fix and lint badges.
+- **Playground 2.0 & Pure-Rust WASM Expansions (`crates/kadro-wasm`, `web/index.html`)**:
+  - Unlocked `diff_layouts` without the `raster` feature so live **Semantic Layout Diff (`Pin Diff`)** runs 100% client-side in WebAssembly.
+  - Added unified **Mermaid + Graphviz DOT** tabbed importer modal (`op: "import_dot"`), 1-click **Format (`Alt+Shift+F`)**, **Download Slide Presenter HTML** (`op: "export_html"`), quick **Theme Swatch Dots**, compact **Export ▾** dropdown menu, and keyboard shortcuts (`Ctrl+S`, `Alt+Shift+F`, `Ctrl+0`).
+  - Redesigned top header & canvas toolbar to eliminate desktop/narrow header wrap/clipping and increase default canvas viewport scale.
+- **Local Studio Parity Endpoints**: Added `POST /api/import/dot` and `POST /api/format` to `kadro-studio`.
+
+### Fixed
+- **Windows Debug Stack Usage in `kadro-cli`**: Boxed large subcommand argument structs and isolated `#[inline(never)]` command handlers so Windows debug builds stay well within the 1 MB default stack.
+- **Undirected Graphviz DOT Auto-Detection**: `parse_auto` and `kadro import --from auto` now distinguish undirected Graphviz `graph Name { ... }` from Mermaid `graph LR`.
+
 ## [1.6.0] - 2026-12-06
 
 ### Added

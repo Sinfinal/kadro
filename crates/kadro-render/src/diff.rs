@@ -1,12 +1,17 @@
 //! Pure-Rust visual pixel diff (SSIM, MAE, RMSE, changed bbox + highlighted heatmap PNG)
 //! and semantic layout-tree diff engine.
 
+#[cfg(feature = "raster")]
 use kadro_core::{KadroError, Result};
-use kadro_layout::{LayoutArtboard, LayoutNode, Rect};
+#[cfg(feature = "raster")]
+use kadro_layout::Rect;
+use kadro_layout::{LayoutArtboard, LayoutNode};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
+#[cfg(feature = "raster")]
 use std::io::Cursor;
 
+#[cfg(feature = "raster")]
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct PixelDiffReport {
     pub width: u32,
@@ -38,6 +43,7 @@ pub struct SemanticDiffReport {
 }
 
 /// Compare two PNG images pixel-by-pixel, returning SSIM/MAE metrics and a visual diff heatmap PNG.
+#[cfg(feature = "raster")]
 pub fn diff_png_bytes(a_png: &[u8], b_png: &[u8]) -> Result<(PixelDiffReport, Vec<u8>)> {
     let (aw, ah, a_rgba) = decode_png_rgba(a_png)?;
     let (bw, bh, b_rgba) = decode_png_rgba(b_png)?;
@@ -206,6 +212,7 @@ pub fn diff_layouts(a: &LayoutArtboard, b: &LayoutArtboard) -> SemanticDiffRepor
     }
 }
 
+#[cfg(feature = "raster")]
 fn sample_rgba(buf: &[u8], w: u32, h: u32, x: u32, y: u32) -> [u8; 4] {
     if x >= w || y >= h {
         return [0, 0, 0, 0];
@@ -214,6 +221,7 @@ fn sample_rgba(buf: &[u8], w: u32, h: u32, x: u32, y: u32) -> [u8; 4] {
     [buf[i], buf[i + 1], buf[i + 2], buf[i + 3]]
 }
 
+#[cfg(feature = "raster")]
 fn decode_png_rgba(bytes: &[u8]) -> Result<(u32, u32, Vec<u8>)> {
     let mut decoder = png::Decoder::new(Cursor::new(bytes));
     decoder.set_transformations(png::Transformations::EXPAND | png::Transformations::STRIP_16);
@@ -253,6 +261,7 @@ fn decode_png_rgba(bytes: &[u8]) -> Result<(u32, u32, Vec<u8>)> {
     Ok((info.width, info.height, rgba))
 }
 
+#[cfg(feature = "raster")]
 fn encode_png_rgba(w: u32, h: u32, rgba: &[u8]) -> Result<Vec<u8>> {
     let mut out = Vec::new();
     {

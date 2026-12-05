@@ -1,6 +1,7 @@
 pub mod ast;
 pub mod dot;
 pub mod eval;
+pub mod fmt;
 pub mod grammar;
 pub mod lexer;
 pub mod mermaid;
@@ -9,6 +10,7 @@ pub mod parser;
 use kadro_core::{Document, KadroError, Result};
 
 pub use dot::dot_to_kdr;
+pub use fmt::format_kdr;
 pub use grammar::{KADRO_DSL_SPEC, KADRO_GBNF};
 pub use mermaid::mermaid_to_kdr;
 
@@ -44,6 +46,7 @@ pub fn parse_auto(src: &str, format_hint: Option<&str>) -> Result<Document> {
                 || lower.starts_with("digraph{")
                 || lower.starts_with("strict digraph")
                 || lower.starts_with("strict graph")
+                || (lower.starts_with("graph ") && trimmed.contains('{'))
             {
                 let kdr = dot_to_kdr(src, "obsidian")?;
                 parse_kdr(&kdr)
@@ -161,6 +164,10 @@ mod tests {
         let dot_doc = parse_auto(dot, None).unwrap();
         assert_eq!(dot_doc.artboards[0].connectors.len(), 2);
         assert!(dot_doc.artboards[0].connectors[1].dashed);
+
+        let undirected = "graph Mesh { a [label=\"Node A\"]; b [label=\"Node B\"]; a -- b; }";
+        let u_doc = parse_auto(undirected, None).unwrap();
+        assert_eq!(u_doc.artboards[0].connectors.len(), 1);
     }
 
     #[test]

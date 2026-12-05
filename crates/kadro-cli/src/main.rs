@@ -1,9 +1,10 @@
 mod chart_cli;
 mod md;
+mod themes_cli;
 
-use clap::{Parser, Subcommand};
+use clap::{Args, Parser, Subcommand};
 use kadro_core::*;
-use kadro_dsl::{KADRO_DSL_SPEC, KADRO_GBNF, dot_to_kdr, mermaid_to_kdr, parse_auto};
+use kadro_dsl::{KADRO_DSL_SPEC, KADRO_GBNF, dot_to_kdr, format_kdr, mermaid_to_kdr, parse_auto};
 use kadro_export::{
     build_inspect_report, export_css_tokens, export_react_tsx, export_standalone_html,
     export_w3c_tokens,
@@ -13,7 +14,7 @@ use kadro_lint::{lint_and_fix, lint_layout};
 use kadro_mcp::McpServer;
 use kadro_render::{
     SvgOptions, diff_layouts, diff_png_bytes, render_artboard_png, render_artboard_svg,
-    render_document_pdf,
+    render_document_pdf, svg_to_png_bytes,
 };
 use std::io::Read;
 use std::path::{Path, PathBuf};
@@ -31,77 +32,255 @@ struct Cli {
     command: Commands,
 }
 
+#[derive(Args)]
+struct RenderArgs {
+    /// Input scene file (.kdr, .json, .yaml, .mmd, .dot). Use `-` to read from stdin.
+    input: String,
+    #[arg(long)]
+    svg: Option<PathBuf>,
+    #[arg(long)]
+    png: Option<PathBuf>,
+    #[arg(long)]
+    pdf: Option<PathBuf>,
+    #[arg(long)]
+    html: Option<PathBuf>,
+    #[arg(long)]
+    tsx: Option<PathBuf>,
+    #[arg(long)]
+    tokens: Option<PathBuf>,
+    /// Export CSS Custom Properties (:root) + Tailwind CSS v4 @theme tokens.
+    #[arg(long)]
+    css_tokens: Option<PathBuf>,
+    /// Retina pixel scale for PNG export (1, 2, or 3).
+    #[arg(long, default_value_t = 2.0)]
+    scale: f32,
+    /// Override document theme.
+    #[arg(long)]
+    theme: Option<String>,
+    /// Run deterministic visual auto-fixer before exporting.
+    #[arg(long)]
+    fix: bool,
+    /// Exit non-zero if visual lint reports any errors.
+    #[arg(long)]
+    strict: bool,
+    /// Overlay bounding boxes and lint annotations on output.
+    #[arg(long)]
+    debug: bool,
+    /// Optional custom font directory (.ttf/.otf).
+    #[arg(long)]
+    font_dir: Option<PathBuf>,
+    /// Output machine-readable JSON summary.
+    #[arg(long)]
+    json: bool,
+}
+
+#[derive(Args)]
+struct EvalArgs {
+    /// Inline Kadro DSL string (reads stdin if omitted).
+    #[arg(short = 'e', long)]
+    expr: Option<String>,
+    #[arg(long)]
+    svg: Option<PathBuf>,
+    #[arg(long)]
+    png: Option<PathBuf>,
+    #[arg(long)]
+    pdf: Option<PathBuf>,
+    #[arg(long)]
+    html: Option<PathBuf>,
+    #[arg(long)]
+    tsx: Option<PathBuf>,
+    #[arg(long, default_value_t = 2.0)]
+    scale: f32,
+    #[arg(long)]
+    theme: Option<String>,
+    #[arg(long)]
+    fix: bool,
+    #[arg(long)]
+    strict: bool,
+    #[arg(long)]
+    debug: bool,
+    #[arg(long)]
+    json: bool,
+}
+
+#[derive(Args)]
+struct BatchArgs {
+    /// Input directory containing .kdr / .mmd / .dot files.
+    input_dir: PathBuf,
+    /// Output directory for rendered files.
+    #[arg(short, long, default_value = "dist")]
+    out_dir: PathBuf,
+    #[arg(long)]
+    svg: bool,
+    #[arg(long)]
+    png: bool,
+    #[arg(long)]
+    pdf: bool,
+    #[arg(long, default_value_t = 2.0)]
+    scale: f32,
+    #[arg(long)]
+    fix: bool,
+    #[arg(long)]
+    strict: bool,
+    #[arg(long)]
+    theme: Option<String>,
+}
+
+#[derive(Args)]
+struct OgArgs {
+    #[arg(long)]
+    title: String,
+    #[arg(long)]
+    subtitle: Option<String>,
+    #[arg(long)]
+    badge: Option<String>,
+    /// Repeatable KPI stats in `Label=Value` format (e.g. `--stat "Latency=1.7ms"`).
+    #[arg(long = "stat")]
+    stats: Vec<String>,
+    /// Optional URL encoded as a crisp vector QR code in the card corner.
+    #[arg(long)]
+    qr: Option<String>,
+    /// Optional bottom footer label (e.g. `github.com/org/repo`).
+    #[arg(long)]
+    footer: Option<String>,
+    #[arg(long, default_value = "obsidian")]
+    theme: String,
+    #[arg(long, default_value = "1200x630")]
+    size: String,
+    #[arg(long)]
+    svg: Option<PathBuf>,
+    #[arg(long)]
+    png: Option<PathBuf>,
+    #[arg(long)]
+    pdf: Option<PathBuf>,
+    /// Save the generated .kdr DSL source so you can customize it further.
+    #[arg(long)]
+    emit_kdr: Option<PathBuf>,
+    #[arg(long, default_value_t = 2.0)]
+    scale: f32,
+    #[arg(long)]
+    json: bool,
+}
+
+#[derive(Args)]
+struct WatchArgs {
+    /// File or directory to watch.
+    input: PathBuf,
+    /// Output directory for rendered files.
+    #[arg(short, long, default_value = "dist")]
+    out_dir: PathBuf,
+    #[arg(long)]
+    svg: bool,
+    #[arg(long)]
+    png: bool,
+    #[arg(long)]
+    pdf: bool,
+    #[arg(long)]
+    html: bool,
+    #[arg(long, default_value_t = 2.0)]
+    scale: f32,
+    #[arg(long)]
+    fix: bool,
+    #[arg(long)]
+    strict: bool,
+    #[arg(long)]
+    theme: Option<String>,
+    /// Poll interval in milliseconds.
+    #[arg(long, default_value_t = 400)]
+    interval: u64,
+    /// Run one watch pass and exit (useful for CI/scripts).
+    #[arg(long)]
+    once: bool,
+}
+
+#[derive(Args)]
+struct MdArgs {
+    /// Markdown file containing ```kadro or ```kdr fenced blocks.
+    input: PathBuf,
+    /// Directory where rendered diagram SVG/PNGs are written.
+    #[arg(short, long, default_value = "assets/diagrams")]
+    out_dir: PathBuf,
+    #[arg(long)]
+    svg: bool,
+    #[arg(long)]
+    png: bool,
+    #[arg(long, default_value_t = 2.0)]
+    scale: f32,
+    #[arg(long)]
+    fix: bool,
+    #[arg(long)]
+    strict: bool,
+    /// Idempotently insert or update `<!-- kadro:start ... -->` image links below each code fence.
+    #[arg(long)]
+    write: bool,
+    #[arg(long)]
+    theme: Option<String>,
+}
+
+#[derive(Args)]
+struct ChartArgs {
+    /// Input .csv or .json data file (`-` for stdin).
+    input: String,
+    /// Chart type: bar, hbar, line, area, donut, spark, radar, heatmap.
+    #[arg(short = 't', long = "type", default_value = "bar")]
+    chart_type: String,
+    #[arg(long, default_value = "Data Overview")]
+    title: String,
+    #[arg(long)]
+    subtitle: Option<String>,
+    #[arg(long)]
+    unit: Option<String>,
+    #[arg(long, default_value = "obsidian")]
+    theme: String,
+    #[arg(long, default_value = "1200x640")]
+    size: String,
+    #[arg(long)]
+    svg: Option<PathBuf>,
+    #[arg(long)]
+    png: Option<PathBuf>,
+    #[arg(long)]
+    pdf: Option<PathBuf>,
+    /// Save the generated .kdr DSL source.
+    #[arg(long)]
+    emit_kdr: Option<PathBuf>,
+    #[arg(long, default_value_t = 2.0)]
+    scale: f32,
+    #[arg(long)]
+    json: bool,
+}
+
+#[derive(Args)]
+struct ThemesArgs {
+    /// Input scene file (.kdr, .json, .yaml, .mmd, .dot). Use `-` for stdin.
+    input: String,
+    /// Comma-separated theme names, or `all` / `dark` / `light`.
+    #[arg(long, default_value = "obsidian,linear,paper,blueprint")]
+    themes: String,
+    /// Optional column count override for the comparison grid.
+    #[arg(long)]
+    cols: Option<usize>,
+    /// Optional custom contact-sheet heading title.
+    #[arg(long)]
+    title: Option<String>,
+    /// Skip visual auto-fixer when rendering theme tiles.
+    #[arg(long)]
+    no_fix: bool,
+    #[arg(long)]
+    svg: Option<PathBuf>,
+    #[arg(long)]
+    png: Option<PathBuf>,
+    #[arg(long, default_value_t = 1.5)]
+    scale: f32,
+    #[arg(long)]
+    json: bool,
+}
+
 #[derive(Subcommand)]
 enum Commands {
-    /// Render a .kdr / .json / .yaml / Mermaid file to SVG, Retina PNG, PDF, HTML, TSX, or W3C tokens.
-    Render {
-        /// Input scene file (.kdr, .json, .yaml, .mmd). Use `-` to read from stdin.
-        input: String,
-        #[arg(long)]
-        svg: Option<PathBuf>,
-        #[arg(long)]
-        png: Option<PathBuf>,
-        #[arg(long)]
-        pdf: Option<PathBuf>,
-        #[arg(long)]
-        html: Option<PathBuf>,
-        #[arg(long)]
-        tsx: Option<PathBuf>,
-        #[arg(long)]
-        tokens: Option<PathBuf>,
-        /// Export CSS Custom Properties (:root) + Tailwind CSS v4 @theme tokens.
-        #[arg(long)]
-        css_tokens: Option<PathBuf>,
-        /// Retina pixel scale for PNG export (1, 2, or 3).
-        #[arg(long, default_value_t = 2.0)]
-        scale: f32,
-        /// Override document theme.
-        #[arg(long)]
-        theme: Option<String>,
-        /// Run deterministic visual auto-fixer before exporting.
-        #[arg(long)]
-        fix: bool,
-        /// Exit non-zero if visual lint reports any errors.
-        #[arg(long)]
-        strict: bool,
-        /// Overlay bounding boxes and lint annotations on output.
-        #[arg(long)]
-        debug: bool,
-        /// Optional custom font directory (.ttf/.otf).
-        #[arg(long)]
-        font_dir: Option<PathBuf>,
-        /// Output machine-readable JSON summary.
-        #[arg(long)]
-        json: bool,
-    },
+    /// Render a .kdr / .json / .yaml / Mermaid / DOT file to SVG, Retina PNG, PDF, HTML, TSX, or W3C tokens.
+    Render(Box<RenderArgs>),
     /// Evaluate inline or stdin Kadro DSL directly (pipe-friendly for AI coding agents).
-    Eval {
-        /// Inline Kadro DSL string (reads stdin if omitted).
-        #[arg(short = 'e', long)]
-        expr: Option<String>,
-        #[arg(long)]
-        svg: Option<PathBuf>,
-        #[arg(long)]
-        png: Option<PathBuf>,
-        #[arg(long)]
-        pdf: Option<PathBuf>,
-        #[arg(long)]
-        html: Option<PathBuf>,
-        #[arg(long)]
-        tsx: Option<PathBuf>,
-        #[arg(long, default_value_t = 2.0)]
-        scale: f32,
-        #[arg(long)]
-        theme: Option<String>,
-        #[arg(long)]
-        fix: bool,
-        #[arg(long)]
-        strict: bool,
-        #[arg(long)]
-        debug: bool,
-        #[arg(long)]
-        json: bool,
-    },
+    Eval(Box<EvalArgs>),
     /// Run all 12 deterministic visual craftsmanship checks (and optional auto-fix).
     Lint {
         input: String,
@@ -178,28 +357,8 @@ enum Commands {
         #[arg(long)]
         schema: bool,
     },
-    /// Render all .kdr / .mmd scenes in a directory in one fast pass (great for docs & CI).
-    Batch {
-        /// Input directory containing .kdr / .mmd files.
-        input_dir: PathBuf,
-        /// Output directory for rendered files.
-        #[arg(short, long, default_value = "dist")]
-        out_dir: PathBuf,
-        #[arg(long)]
-        svg: bool,
-        #[arg(long)]
-        png: bool,
-        #[arg(long)]
-        pdf: bool,
-        #[arg(long, default_value_t = 2.0)]
-        scale: f32,
-        #[arg(long)]
-        fix: bool,
-        #[arg(long)]
-        strict: bool,
-        #[arg(long)]
-        theme: Option<String>,
-    },
+    /// Render all .kdr / .mmd / .dot scenes in a directory in one fast pass (great for docs & CI).
+    Batch(Box<BatchArgs>),
     /// Run reproducible parse/layout/lint/SVG/PNG/PDF latency & token-economy benchmarks.
     Bench {
         #[arg(long, default_value_t = 15)]
@@ -208,124 +367,27 @@ enum Commands {
         json: bool,
     },
     /// Generate a crisp 1200x630 OpenGraph / social preview card in 1 command (zero DSL required).
-    Og {
-        #[arg(long)]
-        title: String,
-        #[arg(long)]
-        subtitle: Option<String>,
-        #[arg(long)]
-        badge: Option<String>,
-        /// Repeatable KPI stats in `Label=Value` format (e.g. `--stat "Latency=1.7ms"`).
-        #[arg(long = "stat")]
-        stats: Vec<String>,
-        /// Optional URL encoded as a crisp vector QR code in the card corner.
-        #[arg(long)]
-        qr: Option<String>,
-        /// Optional bottom footer label (e.g. `github.com/org/repo`).
-        #[arg(long)]
-        footer: Option<String>,
-        #[arg(long, default_value = "obsidian")]
-        theme: String,
-        #[arg(long, default_value = "1200x630")]
-        size: String,
-        #[arg(long)]
-        svg: Option<PathBuf>,
-        #[arg(long)]
-        png: Option<PathBuf>,
-        #[arg(long)]
-        pdf: Option<PathBuf>,
-        /// Save the generated .kdr DSL source so you can customize it further.
-        #[arg(long)]
-        emit_kdr: Option<PathBuf>,
-        #[arg(long, default_value_t = 2.0)]
-        scale: f32,
-        #[arg(long)]
-        json: bool,
-    },
-    /// Watch a .kdr/.mmd file or directory and re-render automatically on every save.
-    Watch {
-        /// File or directory to watch.
-        input: PathBuf,
-        /// Output directory for rendered files.
-        #[arg(short, long, default_value = "dist")]
-        out_dir: PathBuf,
-        #[arg(long)]
-        svg: bool,
-        #[arg(long)]
-        png: bool,
-        #[arg(long)]
-        pdf: bool,
-        #[arg(long)]
-        html: bool,
-        #[arg(long, default_value_t = 2.0)]
-        scale: f32,
-        #[arg(long)]
-        fix: bool,
-        #[arg(long)]
-        strict: bool,
-        #[arg(long)]
-        theme: Option<String>,
-        /// Poll interval in milliseconds.
-        #[arg(long, default_value_t = 400)]
-        interval: u64,
-        /// Run one watch pass and exit (useful for CI/scripts).
-        #[arg(long)]
-        once: bool,
-    },
+    Og(Box<OgArgs>),
+    /// Watch a .kdr/.mmd/.dot file or directory and re-render automatically on every save.
+    Watch(Box<WatchArgs>),
     /// Extract, render, visual-lint, and optionally embed ```kadro / ```kdr fenced blocks inside a Markdown file.
-    Md {
-        /// Markdown file containing ```kadro or ```kdr fenced blocks.
-        input: PathBuf,
-        /// Directory where rendered diagram SVG/PNGs are written.
-        #[arg(short, long, default_value = "assets/diagrams")]
-        out_dir: PathBuf,
-        #[arg(long)]
-        svg: bool,
-        #[arg(long)]
-        png: bool,
-        #[arg(long, default_value_t = 2.0)]
-        scale: f32,
-        #[arg(long)]
-        fix: bool,
-        #[arg(long)]
-        strict: bool,
-        /// Idempotently insert or update `<!-- kadro:start ... -->` image links below each code fence.
-        #[arg(long)]
-        write: bool,
-        #[arg(long)]
-        theme: Option<String>,
-    },
+    Md(Box<MdArgs>),
     /// Render a publication-grade vector chart card directly from a CSV or JSON file (zero Python/Matplotlib).
-    Chart {
-        /// Input .csv or .json data file (`-` for stdin).
-        input: String,
-        /// Chart type: bar, hbar, line, area, donut, spark, radar, heatmap.
-        #[arg(short = 't', long = "type", default_value = "bar")]
-        chart_type: String,
-        #[arg(long, default_value = "Data Overview")]
-        title: String,
+    Chart(Box<ChartArgs>),
+    /// Format one or more .kdr DSL files into canonical 2-space style (preserves comments & code blocks).
+    Fmt {
+        /// Input .kdr files or directories (`-` for stdin).
+        #[arg(required = true)]
+        inputs: Vec<String>,
+        /// Overwrite files in place.
+        #[arg(short, long)]
+        write: bool,
+        /// Check formatting without writing; exit non-zero if any file needs formatting (CI-friendly).
         #[arg(long)]
-        subtitle: Option<String>,
-        #[arg(long)]
-        unit: Option<String>,
-        #[arg(long, default_value = "obsidian")]
-        theme: String,
-        #[arg(long, default_value = "1200x640")]
-        size: String,
-        #[arg(long)]
-        svg: Option<PathBuf>,
-        #[arg(long)]
-        png: Option<PathBuf>,
-        #[arg(long)]
-        pdf: Option<PathBuf>,
-        /// Save the generated .kdr DSL source.
-        #[arg(long)]
-        emit_kdr: Option<PathBuf>,
-        #[arg(long, default_value_t = 2.0)]
-        scale: f32,
-        #[arg(long)]
-        json: bool,
+        check: bool,
     },
+    /// Render a scene side-by-side across multiple themes into a single comparison contact sheet (SVG/PNG).
+    Themes(Box<ThemesArgs>),
 }
 
 fn main() -> ExitCode {
@@ -341,517 +403,605 @@ fn main() -> ExitCode {
 
 fn run(cli: Cli) -> Result<ExitCode> {
     match cli.command {
-        Commands::Render {
-            input,
-            svg,
-            png,
-            pdf,
-            html,
-            tsx,
-            tokens,
-            css_tokens,
-            scale,
-            theme,
-            fix,
-            strict,
-            debug,
-            font_dir,
-            json,
-        } => {
-            let (src, hint) = read_input(&input)?;
-            run_render_pipeline(
-                &src,
-                hint.as_deref(),
-                svg,
-                png,
-                pdf,
-                html,
-                tsx,
-                tokens,
-                css_tokens,
-                scale,
-                theme,
-                fix,
-                strict,
-                debug,
-                font_dir.as_deref(),
-                json,
-            )
-        }
-        Commands::Eval {
-            expr,
-            svg,
-            png,
-            pdf,
-            html,
-            tsx,
-            scale,
-            theme,
-            fix,
-            strict,
-            debug,
-            json,
-        } => {
-            let src = match expr {
-                Some(e) => e,
-                None => {
-                    let mut buf = String::new();
-                    std::io::stdin().read_to_string(&mut buf)?;
-                    buf
-                }
-            };
-            run_render_pipeline(
-                &src,
-                Some("kdr"),
-                svg,
-                png,
-                pdf,
-                html,
-                tsx,
-                None,
-                None,
-                scale,
-                theme,
-                fix,
-                strict,
-                debug,
-                None,
-                json,
-            )
-        }
+        Commands::Render(a) => cmd_render(*a),
+        Commands::Eval(a) => cmd_eval(*a),
         Commands::Lint {
             input,
             fix,
             strict,
             json,
-        } => {
-            let (src, hint) = read_input(&input)?;
-            let mut doc = parse_auto(&src, hint.as_deref())?;
-            let (_, report) = if fix {
-                lint_and_fix(&mut doc, 4)?
-            } else {
-                let layout = solve_document(&doc)?;
-                let rep = lint_layout(&layout);
-                (layout, rep)
-            };
-            if json {
-                println!("{}", serde_json::to_string_pretty(&report)?);
-            } else {
-                println!("{}", report.format_compact());
-                for fx in &report.fixes_applied {
-                    println!(
-                        "  [FIX pass {}] {} #{} — {}",
-                        fx.pass, fx.rule, fx.node_id, fx.description
-                    );
-                }
-            }
-            if strict && !report.passed {
-                Ok(ExitCode::from(1))
-            } else {
-                Ok(ExitCode::SUCCESS)
-            }
-        }
-        Commands::Inspect { input, json } => {
-            let (src, hint) = read_input(&input)?;
-            let doc = parse_auto(&src, hint.as_deref())?;
-            let layout = solve_document(&doc)?;
-            let report = build_inspect_report(&layout);
-            if json {
-                println!("{}", serde_json::to_string_pretty(&report)?);
-            } else {
-                println!(
-                    "Theme: {} | Artboards: {}",
-                    report.theme,
-                    report.artboards.len()
-                );
-                for ab in &report.artboards {
-                    println!(
-                        "\nArtboard `{}` ({}×{}, {} nodes, {} connectors):",
-                        ab.name, ab.width, ab.height, ab.node_count, ab.connector_count
-                    );
-                    for n in &ab.nodes {
-                        let cr = n
-                            .contrast_ratio
-                            .map(|r| format!("  WCAG={r:.2}:1"))
-                            .unwrap_or_default();
-                        println!(
-                            "  #{:<18} {:<8} ({:>6.1}, {:>6.1}) {:>6.1}×{:<6.1} bg={}{cr}",
-                            n.id, n.kind, n.rect.x, n.rect.y, n.rect.w, n.rect.h, n.effective_bg
-                        );
-                    }
-                }
-                println!("\n{}", report.lint.format_compact());
-            }
-            Ok(ExitCode::SUCCESS)
-        }
+        } => cmd_lint(&input, fix, strict, json),
+        Commands::Inspect { input, json } => cmd_inspect(&input, json),
         Commands::Diff {
             a,
             b,
             out,
             threshold,
             json,
-        } => {
-            let is_png = a
-                .extension()
-                .and_then(|e| e.to_str())
-                .is_some_and(|e| e.eq_ignore_ascii_case("png"));
-            let (a_png, b_png, sem) = if is_png {
-                (std::fs::read(&a)?, std::fs::read(&b)?, None)
-            } else {
-                let sa = std::fs::read_to_string(&a)?;
-                let sb = std::fs::read_to_string(&b)?;
-                let la = solve_document(&parse_auto(&sa, None)?)?;
-                let lb = solve_document(&parse_auto(&sb, None)?)?;
-                let pa = render_artboard_png(&la.artboards[0], 1.0, &SvgOptions::default(), None)?;
-                let pb = render_artboard_png(&lb.artboards[0], 1.0, &SvgOptions::default(), None)?;
-                let sd = diff_layouts(&la.artboards[0], &lb.artboards[0]);
-                (pa, pb, Some(sd))
-            };
-            let (px, diff_img) = diff_png_bytes(&a_png, &b_png)?;
-            if let Some(ref p) = out {
-                write_file(p, &diff_img)?;
-            }
-            if json {
-                println!(
-                    "{}",
-                    serde_json::to_string_pretty(&serde_json::json!({
-                        "pixel": px,
-                        "semantic": sem,
-                    }))?
-                );
-            } else {
-                println!(
-                    "SSIM: {:.5} | MAE: {:.3} | Changed: {:.2}% ({}/{}) px",
-                    px.ssim, px.mae, px.changed_percent, px.changed_pixels, px.total_pixels
-                );
-                if let Some(ref sd) = sem {
-                    println!("Semantic layout changes: {}", sd.changes.len());
-                    for c in &sd.changes {
-                        println!("  [{}] #{} — {}", c.change, c.node_id, c.detail);
-                    }
-                }
-                if let Some(ref p) = out {
-                    println!("Diff heatmap written to {}", p.display());
-                }
-            }
-            if let Some(th) = threshold
-                && px.ssim < th
-            {
-                return Ok(ExitCode::from(1));
-            }
-            Ok(ExitCode::SUCCESS)
-        }
+        } => cmd_diff(&a, &b, out.as_deref(), threshold, json),
         Commands::Serve { file, port } => {
             kadro_studio::run_studio(file, port)?;
             Ok(ExitCode::SUCCESS)
         }
-        Commands::Mcp { http } => {
-            let mut server = McpServer::new();
-            if let Some(addr) = http {
-                server.run_http(&addr)?;
-            } else {
-                server.run_stdio()?;
-            }
-            Ok(ExitCode::SUCCESS)
-        }
+        Commands::Mcp { http } => cmd_mcp(http),
         Commands::Import {
             input,
             from,
             theme,
             out,
-        } => {
-            let src = std::fs::read_to_string(&input)?;
-            let detected = if from.eq_ignore_ascii_case("auto") {
-                let ext = input
-                    .extension()
-                    .and_then(|e| e.to_str())
-                    .unwrap_or("")
-                    .to_ascii_lowercase();
-                if matches!(ext.as_str(), "dot" | "gv")
-                    || src.trim_start().to_ascii_lowercase().starts_with("digraph")
-                    || src
-                        .trim_start()
-                        .to_ascii_lowercase()
-                        .starts_with("strict digraph")
-                {
-                    "dot"
-                } else {
-                    "mermaid"
-                }
-            } else {
-                from.as_str()
-            };
-            let kdr = match detected.to_ascii_lowercase().as_str() {
-                "mermaid" | "mmd" => mermaid_to_kdr(&src, &theme)?,
-                "dot" | "gv" | "graphviz" => dot_to_kdr(&src, &theme)?,
-                other => {
-                    return Err(KadroError::Other(format!(
-                        "Unsupported import source `{other}` (supported: `mermaid`, `dot`, `auto`)"
-                    )));
-                }
-            };
-            if let Some(p) = out {
-                write_file(&p, kdr.as_bytes())?;
-                println!("Imported {detected} -> {}", p.display());
-            } else {
-                print!("{kdr}");
-            }
-            Ok(ExitCode::SUCCESS)
-        }
-        Commands::Init { template, out } => {
-            let tpl = find_template(&template).ok_or_else(|| {
-                let ids: Vec<&str> = TEMPLATES.iter().map(|t| t.id).collect();
-                KadroError::Other(format!(
-                    "Unknown template `{template}`. Available: {}",
-                    ids.join(", ")
-                ))
-            })?;
-            write_file(&out, tpl.source.as_bytes())?;
-            println!(
-                "Created {} from template `{}` ({})",
-                out.display(),
-                tpl.id,
-                tpl.size
-            );
-            Ok(ExitCode::SUCCESS)
-        }
-        Commands::Catalog { kind, query, json } => {
-            let q = query.unwrap_or_default().to_ascii_lowercase();
-            match kind.to_ascii_lowercase().as_str() {
-                "themes" => {
-                    let all = Theme::all();
-                    if json {
-                        println!("{}", serde_json::to_string_pretty(&all)?);
-                    } else {
-                        for t in all {
-                            println!(
-                                "{:<12} {:<6} accent={}  {}",
-                                t.name,
-                                if t.dark { "dark" } else { "light" },
-                                t.accent.to_hex(),
-                                t.description
-                            );
-                        }
-                    }
-                }
-                "icons" => {
-                    let matched: Vec<&IconDef> = ICONS
-                        .iter()
-                        .filter(|i| q.is_empty() || i.name.contains(&q) || i.category.contains(&q))
-                        .collect();
-                    if json {
-                        let list: Vec<_> = matched
-                            .iter()
-                            .map(|i| serde_json::json!({"name": i.name, "category": i.category}))
-                            .collect();
-                        println!("{}", serde_json::to_string_pretty(&list)?);
-                    } else {
-                        println!("{} built-in icons:", matched.len());
-                        for i in matched {
-                            println!("  {:<20} [{}]", i.name, i.category);
-                        }
-                    }
-                }
-                _ => {
-                    if json {
-                        let list: Vec<_> = TEMPLATES
-                            .iter()
-                            .map(|t| serde_json::json!({"id": t.id, "category": t.category, "size": t.size, "description": t.description}))
-                            .collect();
-                        println!("{}", serde_json::to_string_pretty(&list)?);
-                    } else {
-                        for t in TEMPLATES {
-                            println!(
-                                "{:<20} {:<10} {:<10} {}",
-                                t.id, t.size, t.category, t.description
-                            );
-                        }
-                    }
-                }
-            }
-            Ok(ExitCode::SUCCESS)
-        }
-        Commands::Spec { gbnf, schema } => {
-            if schema {
-                print!(
-                    "{}",
-                    include_str!("../../../schema/kadro-scene.schema.json")
-                );
-            } else if gbnf {
-                print!("{KADRO_GBNF}");
-            } else {
-                print!("{KADRO_DSL_SPEC}");
-            }
-            Ok(ExitCode::SUCCESS)
-        }
-        Commands::Batch {
-            input_dir,
-            out_dir,
-            svg,
-            png,
-            pdf,
-            scale,
-            fix,
-            strict,
-            theme,
-        } => run_batch(
-            &input_dir,
-            &out_dir,
-            svg,
-            png,
-            pdf,
-            scale,
-            fix,
-            strict,
-            theme.as_deref(),
+        } => cmd_import(&input, &from, &theme, out.as_deref()),
+        Commands::Init { template, out } => cmd_init(&template, &out),
+        Commands::Catalog { kind, query, json } => cmd_catalog(&kind, query.as_deref(), json),
+        Commands::Spec { gbnf, schema } => cmd_spec(gbnf, schema),
+        Commands::Batch(a) => run_batch(
+            &a.input_dir,
+            &a.out_dir,
+            a.svg,
+            a.png,
+            a.pdf,
+            a.scale,
+            a.fix,
+            a.strict,
+            a.theme.as_deref(),
         ),
         Commands::Bench { iterations, json } => run_bench(iterations, json),
-        Commands::Og {
-            title,
-            subtitle,
-            badge,
-            stats,
-            qr,
-            footer,
-            theme,
-            size,
-            svg,
-            png,
-            pdf,
-            emit_kdr,
-            scale,
-            json,
-        } => {
-            let kdr = generate_og_kdr(
-                &title,
-                subtitle.as_deref(),
-                badge.as_deref(),
-                &stats,
-                qr.as_deref(),
-                footer.as_deref(),
-                &theme,
-                &size,
-            );
-            if let Some(ref p) = emit_kdr {
-                write_file(p, kdr.as_bytes())?;
-            }
-            run_render_pipeline(
-                &kdr,
-                Some("kdr"),
-                svg,
-                png,
-                pdf,
-                None,
-                None,
-                None,
-                None,
-                scale,
-                Some(theme),
-                true,
-                false,
-                false,
-                None,
-                json,
-            )
+        Commands::Og(a) => cmd_og(*a),
+        Commands::Watch(a) => run_watch(
+            &a.input,
+            &a.out_dir,
+            a.svg,
+            a.png,
+            a.pdf,
+            a.html,
+            a.scale,
+            a.fix,
+            a.strict,
+            a.theme.as_deref(),
+            a.interval,
+            a.once,
+        ),
+        Commands::Md(a) => md::run_markdown(
+            &a.input,
+            &a.out_dir,
+            a.svg,
+            a.png,
+            a.scale,
+            a.fix,
+            a.strict,
+            a.write,
+            a.theme.as_deref(),
+        ),
+        Commands::Chart(a) => cmd_chart(*a),
+        Commands::Fmt {
+            inputs,
+            write,
+            check,
+        } => run_fmt(&inputs, write, check),
+        Commands::Themes(a) => cmd_themes(*a),
+    }
+}
+
+#[inline(never)]
+fn cmd_render(a: RenderArgs) -> Result<ExitCode> {
+    let (src, hint) = read_input(&a.input)?;
+    run_render_pipeline(
+        &src,
+        hint.as_deref(),
+        a.svg,
+        a.png,
+        a.pdf,
+        a.html,
+        a.tsx,
+        a.tokens,
+        a.css_tokens,
+        a.scale,
+        a.theme,
+        a.fix,
+        a.strict,
+        a.debug,
+        a.font_dir.as_deref(),
+        a.json,
+    )
+}
+
+#[inline(never)]
+fn cmd_eval(a: EvalArgs) -> Result<ExitCode> {
+    let src = match a.expr {
+        Some(e) => e,
+        None => {
+            let mut buf = String::new();
+            std::io::stdin().read_to_string(&mut buf)?;
+            buf
         }
-        Commands::Watch {
-            input,
-            out_dir,
-            svg,
-            png,
-            pdf,
-            html,
-            scale,
-            fix,
-            strict,
-            theme,
-            interval,
-            once,
-        } => run_watch(
-            &input,
-            &out_dir,
-            svg,
-            png,
-            pdf,
-            html,
-            scale,
-            fix,
-            strict,
-            theme.as_deref(),
-            interval,
-            once,
-        ),
-        Commands::Md {
-            input,
-            out_dir,
-            svg,
-            png,
-            scale,
-            fix,
-            strict,
-            write,
-            theme,
-        } => md::run_markdown(
-            &input,
-            &out_dir,
-            svg,
-            png,
-            scale,
-            fix,
-            strict,
-            write,
-            theme.as_deref(),
-        ),
-        Commands::Chart {
-            input,
-            chart_type,
-            title,
-            subtitle,
-            unit,
-            theme,
-            size,
-            svg,
-            png,
-            pdf,
-            emit_kdr,
-            scale,
-            json,
-        } => {
-            let (raw, hint) = read_input(&input)?;
-            let is_json = hint.as_deref() == Some("json");
-            let parsed = chart_cli::parse_chart_data(&raw, is_json)?;
-            let kdr = chart_cli::generate_chart_kdr(
-                &parsed,
-                &chart_type,
-                &title,
-                subtitle.as_deref(),
-                unit.as_deref(),
-                &theme,
-                &size,
+    };
+    run_render_pipeline(
+        &src,
+        Some("kdr"),
+        a.svg,
+        a.png,
+        a.pdf,
+        a.html,
+        a.tsx,
+        None,
+        None,
+        a.scale,
+        a.theme,
+        a.fix,
+        a.strict,
+        a.debug,
+        None,
+        a.json,
+    )
+}
+
+#[inline(never)]
+fn cmd_lint(input: &str, fix: bool, strict: bool, json: bool) -> Result<ExitCode> {
+    let (src, hint) = read_input(input)?;
+    let mut doc = parse_auto(&src, hint.as_deref())?;
+    let (_, report) = if fix {
+        lint_and_fix(&mut doc, 4)?
+    } else {
+        let layout = solve_document(&doc)?;
+        let rep = lint_layout(&layout);
+        (layout, rep)
+    };
+    if json {
+        println!("{}", serde_json::to_string_pretty(&report)?);
+    } else {
+        println!("{}", report.format_compact());
+        for fx in &report.fixes_applied {
+            println!(
+                "  [FIX pass {}] {} #{} — {}",
+                fx.pass, fx.rule, fx.node_id, fx.description
             );
-            if let Some(ref p) = emit_kdr {
-                write_file(p, kdr.as_bytes())?;
-            }
-            run_render_pipeline(
-                &kdr,
-                Some("kdr"),
-                svg,
-                png,
-                pdf,
-                None,
-                None,
-                None,
-                None,
-                scale,
-                Some(theme),
-                true,
-                false,
-                false,
-                None,
-                json,
-            )
         }
     }
+    if strict && !report.passed {
+        Ok(ExitCode::from(1))
+    } else {
+        Ok(ExitCode::SUCCESS)
+    }
+}
+
+#[inline(never)]
+fn cmd_inspect(input: &str, json: bool) -> Result<ExitCode> {
+    let (src, hint) = read_input(input)?;
+    let doc = parse_auto(&src, hint.as_deref())?;
+    let layout = solve_document(&doc)?;
+    let report = build_inspect_report(&layout);
+    if json {
+        println!("{}", serde_json::to_string_pretty(&report)?);
+    } else {
+        println!(
+            "Theme: {} | Artboards: {}",
+            report.theme,
+            report.artboards.len()
+        );
+        for ab in &report.artboards {
+            println!(
+                "\nArtboard `{}` ({}×{}, {} nodes, {} connectors):",
+                ab.name, ab.width, ab.height, ab.node_count, ab.connector_count
+            );
+            for n in &ab.nodes {
+                let cr = n
+                    .contrast_ratio
+                    .map(|r| format!("  WCAG={r:.2}:1"))
+                    .unwrap_or_default();
+                println!(
+                    "  #{:<18} {:<8} ({:>6.1}, {:>6.1}) {:>6.1}×{:<6.1} bg={}{cr}",
+                    n.id, n.kind, n.rect.x, n.rect.y, n.rect.w, n.rect.h, n.effective_bg
+                );
+            }
+        }
+        println!("\n{}", report.lint.format_compact());
+    }
+    Ok(ExitCode::SUCCESS)
+}
+
+#[inline(never)]
+fn cmd_diff(
+    a: &Path,
+    b: &Path,
+    out: Option<&Path>,
+    threshold: Option<f64>,
+    json: bool,
+) -> Result<ExitCode> {
+    let is_png = a
+        .extension()
+        .and_then(|e| e.to_str())
+        .is_some_and(|e| e.eq_ignore_ascii_case("png"));
+    let (a_png, b_png, sem) = if is_png {
+        (std::fs::read(a)?, std::fs::read(b)?, None)
+    } else {
+        let sa = std::fs::read_to_string(a)?;
+        let sb = std::fs::read_to_string(b)?;
+        let la = solve_document(&parse_auto(&sa, None)?)?;
+        let lb = solve_document(&parse_auto(&sb, None)?)?;
+        let pa = render_artboard_png(&la.artboards[0], 1.0, &SvgOptions::default(), None)?;
+        let pb = render_artboard_png(&lb.artboards[0], 1.0, &SvgOptions::default(), None)?;
+        let sd = diff_layouts(&la.artboards[0], &lb.artboards[0]);
+        (pa, pb, Some(sd))
+    };
+    let (px, diff_img) = diff_png_bytes(&a_png, &b_png)?;
+    if let Some(p) = out {
+        write_file(p, &diff_img)?;
+    }
+    if json {
+        println!(
+            "{}",
+            serde_json::to_string_pretty(&serde_json::json!({
+                "pixel": px,
+                "semantic": sem,
+            }))?
+        );
+    } else {
+        println!(
+            "SSIM: {:.5} | MAE: {:.3} | Changed: {:.2}% ({}/{}) px",
+            px.ssim, px.mae, px.changed_percent, px.changed_pixels, px.total_pixels
+        );
+        if let Some(ref sd) = sem {
+            println!("Semantic layout changes: {}", sd.changes.len());
+            for c in &sd.changes {
+                println!("  [{}] #{} — {}", c.change, c.node_id, c.detail);
+            }
+        }
+        if let Some(p) = out {
+            println!("Diff heatmap written to {}", p.display());
+        }
+    }
+    if let Some(th) = threshold
+        && px.ssim < th
+    {
+        return Ok(ExitCode::from(1));
+    }
+    Ok(ExitCode::SUCCESS)
+}
+
+#[inline(never)]
+fn cmd_mcp(http: Option<String>) -> Result<ExitCode> {
+    let mut server = McpServer::new();
+    if let Some(addr) = http {
+        server.run_http(&addr)?;
+    } else {
+        server.run_stdio()?;
+    }
+    Ok(ExitCode::SUCCESS)
+}
+
+#[inline(never)]
+fn cmd_import(input: &Path, from: &str, theme: &str, out: Option<&Path>) -> Result<ExitCode> {
+    let src = std::fs::read_to_string(input)?;
+    let detected = if from.eq_ignore_ascii_case("auto") {
+        let ext = input
+            .extension()
+            .and_then(|e| e.to_str())
+            .unwrap_or("")
+            .to_ascii_lowercase();
+        let lower = src.trim_start().to_ascii_lowercase();
+        if matches!(ext.as_str(), "dot" | "gv")
+            || lower.starts_with("digraph")
+            || lower.starts_with("strict digraph")
+            || (lower.starts_with("graph ") && src.contains('{'))
+        {
+            "dot"
+        } else {
+            "mermaid"
+        }
+    } else {
+        from
+    };
+    let kdr = match detected.to_ascii_lowercase().as_str() {
+        "mermaid" | "mmd" => mermaid_to_kdr(&src, theme)?,
+        "dot" | "gv" | "graphviz" => dot_to_kdr(&src, theme)?,
+        other => {
+            return Err(KadroError::Other(format!(
+                "Unsupported import source `{other}` (supported: `mermaid`, `dot`, `auto`)"
+            )));
+        }
+    };
+    if let Some(p) = out {
+        write_file(p, kdr.as_bytes())?;
+        println!("Imported {detected} -> {}", p.display());
+    } else {
+        print!("{kdr}");
+    }
+    Ok(ExitCode::SUCCESS)
+}
+
+#[inline(never)]
+fn cmd_init(template: &str, out: &Path) -> Result<ExitCode> {
+    let tpl = find_template(template).ok_or_else(|| {
+        let ids: Vec<&str> = TEMPLATES.iter().map(|t| t.id).collect();
+        KadroError::Other(format!(
+            "Unknown template `{template}`. Available: {}",
+            ids.join(", ")
+        ))
+    })?;
+    write_file(out, tpl.source.as_bytes())?;
+    println!(
+        "Created {} from template `{}` ({})",
+        out.display(),
+        tpl.id,
+        tpl.size
+    );
+    Ok(ExitCode::SUCCESS)
+}
+
+#[inline(never)]
+fn cmd_catalog(kind: &str, query: Option<&str>, json: bool) -> Result<ExitCode> {
+    let q = query.unwrap_or_default().to_ascii_lowercase();
+    match kind.to_ascii_lowercase().as_str() {
+        "themes" => {
+            let all = Theme::all();
+            if json {
+                println!("{}", serde_json::to_string_pretty(&all)?);
+            } else {
+                for t in all {
+                    println!(
+                        "{:<12} {:<6} accent={}  {}",
+                        t.name,
+                        if t.dark { "dark" } else { "light" },
+                        t.accent.to_hex(),
+                        t.description
+                    );
+                }
+            }
+        }
+        "icons" => {
+            let matched: Vec<&IconDef> = ICONS
+                .iter()
+                .filter(|i| q.is_empty() || i.name.contains(&q) || i.category.contains(&q))
+                .collect();
+            if json {
+                let list: Vec<_> = matched
+                    .iter()
+                    .map(|i| serde_json::json!({"name": i.name, "category": i.category}))
+                    .collect();
+                println!("{}", serde_json::to_string_pretty(&list)?);
+            } else {
+                println!("{} built-in icons:", matched.len());
+                for i in matched {
+                    println!("  {:<20} [{}]", i.name, i.category);
+                }
+            }
+        }
+        _ => {
+            if json {
+                let list: Vec<_> = TEMPLATES
+                    .iter()
+                    .map(|t| serde_json::json!({"id": t.id, "category": t.category, "size": t.size, "description": t.description}))
+                    .collect();
+                println!("{}", serde_json::to_string_pretty(&list)?);
+            } else {
+                for t in TEMPLATES {
+                    println!(
+                        "{:<20} {:<10} {:<10} {}",
+                        t.id, t.size, t.category, t.description
+                    );
+                }
+            }
+        }
+    }
+    Ok(ExitCode::SUCCESS)
+}
+
+#[inline(never)]
+fn cmd_spec(gbnf: bool, schema: bool) -> Result<ExitCode> {
+    if schema {
+        print!(
+            "{}",
+            include_str!("../../../schema/kadro-scene.schema.json")
+        );
+    } else if gbnf {
+        print!("{KADRO_GBNF}");
+    } else {
+        print!("{KADRO_DSL_SPEC}");
+    }
+    Ok(ExitCode::SUCCESS)
+}
+
+#[inline(never)]
+fn cmd_og(a: OgArgs) -> Result<ExitCode> {
+    let kdr = generate_og_kdr(
+        &a.title,
+        a.subtitle.as_deref(),
+        a.badge.as_deref(),
+        &a.stats,
+        a.qr.as_deref(),
+        a.footer.as_deref(),
+        &a.theme,
+        &a.size,
+    );
+    if let Some(ref p) = a.emit_kdr {
+        write_file(p, kdr.as_bytes())?;
+    }
+    run_render_pipeline(
+        &kdr,
+        Some("kdr"),
+        a.svg,
+        a.png,
+        a.pdf,
+        None,
+        None,
+        None,
+        None,
+        a.scale,
+        Some(a.theme),
+        true,
+        false,
+        false,
+        None,
+        a.json,
+    )
+}
+
+#[inline(never)]
+fn cmd_chart(a: ChartArgs) -> Result<ExitCode> {
+    let (raw, hint) = read_input(&a.input)?;
+    let is_json = hint.as_deref() == Some("json");
+    let parsed = chart_cli::parse_chart_data(&raw, is_json)?;
+    let kdr = chart_cli::generate_chart_kdr(
+        &parsed,
+        &a.chart_type,
+        &a.title,
+        a.subtitle.as_deref(),
+        a.unit.as_deref(),
+        &a.theme,
+        &a.size,
+    );
+    if let Some(ref p) = a.emit_kdr {
+        write_file(p, kdr.as_bytes())?;
+    }
+    run_render_pipeline(
+        &kdr,
+        Some("kdr"),
+        a.svg,
+        a.png,
+        a.pdf,
+        None,
+        None,
+        None,
+        None,
+        a.scale,
+        Some(a.theme),
+        true,
+        false,
+        false,
+        None,
+        a.json,
+    )
+}
+
+#[inline(never)]
+fn cmd_themes(a: ThemesArgs) -> Result<ExitCode> {
+    let t0 = Instant::now();
+    let (src, hint) = read_input(&a.input)?;
+    let doc = parse_auto(&src, hint.as_deref())?;
+    let theme_list = themes_cli::resolve_theme_list(&a.themes);
+    let sheet = themes_cli::render_theme_sheet_svg(
+        &doc,
+        &theme_list,
+        a.cols,
+        !a.no_fix,
+        a.title.as_deref(),
+    )?;
+
+    let mut outputs = Vec::new();
+    if let Some(ref p) = a.svg {
+        write_file(p, sheet.svg.as_bytes())?;
+        outputs.push(p.display().to_string());
+    }
+    if let Some(ref p) = a.png {
+        let bytes = svg_to_png_bytes(&sheet.svg, a.scale, None)?;
+        write_file(p, &bytes)?;
+        outputs.push(p.display().to_string());
+    }
+    if outputs.is_empty() && !a.json {
+        print!("{}", sheet.svg);
+        return Ok(ExitCode::SUCCESS);
+    }
+    let total_ms = t0.elapsed().as_secs_f64() * 1000.0;
+    if a.json {
+        println!(
+            "{}",
+            serde_json::to_string_pretty(&serde_json::json!({
+                "ok": true,
+                "width": sheet.width,
+                "height": sheet.height,
+                "themes": sheet.tiles.iter().map(|(n, e, w)| serde_json::json!({"theme": n, "errors": e, "warnings": w})).collect::<Vec<_>>(),
+                "outputs": outputs,
+                "total_ms": (total_ms * 10.0).round() / 10.0,
+            }))?
+        );
+    } else {
+        eprintln!(
+            "Rendered {}-theme comparison sheet ({:.0}x{:.0}) in {:.1} ms",
+            sheet.tiles.len(),
+            sheet.width,
+            sheet.height,
+            total_ms
+        );
+        for o in &outputs {
+            eprintln!("  -> {o}");
+        }
+    }
+    Ok(ExitCode::SUCCESS)
+}
+
+fn run_fmt(inputs: &[String], write: bool, check: bool) -> Result<ExitCode> {
+    let mut files: Vec<PathBuf> = Vec::new();
+    let mut read_stdin = false;
+    for inp in inputs {
+        if inp == "-" {
+            read_stdin = true;
+            continue;
+        }
+        let p = PathBuf::from(inp);
+        if p.is_dir() {
+            let mut dir_files: Vec<PathBuf> = std::fs::read_dir(&p)?
+                .filter_map(std::result::Result::ok)
+                .map(|e| e.path())
+                .filter(|f| {
+                    f.extension()
+                        .and_then(|e| e.to_str())
+                        .is_some_and(|e| e.eq_ignore_ascii_case("kdr"))
+                })
+                .collect();
+            dir_files.sort();
+            files.extend(dir_files);
+        } else {
+            files.push(p);
+        }
+    }
+
+    if read_stdin {
+        let mut buf = String::new();
+        std::io::stdin().read_to_string(&mut buf)?;
+        let formatted = format_kdr(&buf)?;
+        if check {
+            return Ok(if formatted == buf {
+                ExitCode::SUCCESS
+            } else {
+                ExitCode::from(1)
+            });
+        }
+        print!("{formatted}");
+        return Ok(ExitCode::SUCCESS);
+    }
+
+    let mut unformatted = 0usize;
+    let mut updated = 0usize;
+    for path in &files {
+        let raw = std::fs::read_to_string(path)?;
+        let formatted = format_kdr(&raw)?;
+        let normalized_raw = raw.replace("\r\n", "\n");
+        let changed = formatted != normalized_raw;
+        if check {
+            if changed {
+                unformatted += 1;
+                eprintln!("Needs formatting: {}", path.display());
+            }
+        } else if write {
+            if changed {
+                std::fs::write(path, formatted.as_bytes())?;
+                updated += 1;
+                eprintln!("Formatted {}", path.display());
+            }
+        } else {
+            print!("{formatted}");
+        }
+    }
+
+    if check {
+        if unformatted > 0 {
+            eprintln!("{unformatted} file(s) need formatting (run `kadro fmt --write`).");
+            return Ok(ExitCode::from(1));
+        }
+        eprintln!("All {} file(s) are properly formatted.", files.len());
+    } else if write {
+        eprintln!("Formatted {updated} of {} file(s).", files.len());
+    }
+    Ok(ExitCode::SUCCESS)
 }
 
 #[allow(clippy::too_many_arguments)]

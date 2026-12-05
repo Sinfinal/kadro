@@ -1,9 +1,12 @@
 use kadro_core::*;
-use kadro_dsl::{mermaid_to_kdr, parse_auto};
-use kadro_export::{build_inspect_report, export_css_tokens, export_react_tsx, export_w3c_tokens};
+use kadro_dsl::{dot_to_kdr, format_kdr, mermaid_to_kdr, parse_auto};
+use kadro_export::{
+    build_inspect_report, export_css_tokens, export_react_tsx, export_standalone_html,
+    export_w3c_tokens,
+};
 use kadro_layout::solve_document;
 use kadro_lint::{lint_and_fix, lint_layout};
-use kadro_render::{SvgOptions, render_artboard_svg};
+use kadro_render::{SvgOptions, diff_layouts, render_artboard_svg};
 use serde::Deserialize;
 use serde_json::json;
 use std::cell::RefCell;
@@ -31,10 +34,28 @@ enum WasmRequest {
         #[serde(default)]
         lint_overlay: bool,
     },
+    Format {
+        source: String,
+    },
     ImportMermaid {
         mermaid: String,
         #[serde(default = "default_theme")]
         theme: String,
+    },
+    ImportDot {
+        dot: String,
+        #[serde(default = "default_theme")]
+        theme: String,
+    },
+    SemanticDiff {
+        before_source: String,
+        after_source: String,
+        #[serde(default)]
+        theme: Option<String>,
+        #[serde(default)]
+        auto_fix: bool,
+        #[serde(default)]
+        artboard_index: usize,
     },
     ExportTsx {
         source: String,
@@ -44,6 +65,13 @@ enum WasmRequest {
         auto_fix: bool,
         #[serde(default)]
         artboard_index: usize,
+    },
+    ExportHtml {
+        source: String,
+        #[serde(default)]
+        theme: Option<String>,
+        #[serde(default)]
+        auto_fix: bool,
     },
     ExportCssTokens {
         source: String,
@@ -187,8 +215,45 @@ pub fn dispatch_json(req_json: &str) -> String {
                 "inspect": inspect,
             })
         }),
+        WasmRequest::Format { source } => {
+            format_kdr(&source).map(|kdr| json!({ "ok": true, "kdr": kdr }))
+        }
         WasmRequest::ImportMermaid { mermaid, theme } => {
             mermaid_to_kdr(&mermaid, &theme).map(|kdr| json!({ "ok": true, "kdr": kdr }))
+        }
+        WasmRequest::ImportDot { dot, theme } => {
+            dot_to_kdr(&dot, &theme).map(|kdr| json!({ "ok": true, "kdr": kdr }))
+        }
+        WasmRequest::SemanticDiff {
+            before_source,
+            after_source,
+            theme,
+            auto_fix,
+            artboard_index,
+        } => {
+            let (_, layout_a, _) = match eval_doc(&before_source, theme.as_deref(), auto_fix) {
+                Ok(v) => v,
+                Err(e) => return json!({ "ok": false, "error": e.to_string() }).to_string(),
+            };
+            let (_, layout_b, _) = match eval_doc(&after_source, theme.as_deref(), auto_fix) {
+                Ok(v) => v,
+                Err(e) => return json!({ "ok": false, "error": e.to_string() }).to_string(),
+            };
+            let ab_a = layout_a
+                .artboards
+                .get(artboard_index)
+                .or_else(|| layout_a.artboards.first());
+            let ab_b = layout_b
+                .artboards
+                .get(artboard_index)
+                .or_else(|| layout_b.artboards.first());
+            match (ab_a, ab_b) {
+                (Some(a), Some(b)) => {
+                    let report = diff_layouts(a, b);
+                    Ok(json!({ "ok": true, "diff": report }))
+                }
+                _ => Err(KadroError::Other("Missing artboard to compare".into())),
+            }
         }
         WasmRequest::ExportTsx {
             source,
@@ -202,6 +267,14 @@ pub fn dispatch_json(req_json: &str) -> String {
                 .or_else(|| layout.artboards.first())
                 .ok_or_else(|| KadroError::Export("No artboards in document".into()))?;
             Ok(json!({ "ok": true, "tsx": export_react_tsx(ab, None) }))
+        }),
+        WasmRequest::ExportHtml {
+            source,
+            theme,
+            auto_fix,
+        } => eval_doc(&source, theme.as_deref(), auto_fix).map(|(_, layout, _)| {
+            let html = export_standalone_html(&layout, &SvgOptions::default());
+            json!({ "ok": true, "html": html })
         }),
         WasmRequest::ExportCssTokens {
             source,
@@ -321,5 +394,38 @@ mod tests {
         let css: serde_json::Value = serde_json::from_str(&dispatch_json(&css_req)).unwrap();
         assert_eq!(css["ok"], true);
         assert!(css["css"].as_str().unwrap().contains("@theme"));
+
+        let dot_req = json!({
+            "op": "import_dot",
+            "dot": "digraph G { a -> b [label=\"gRPC\"]; }",
+            "theme": "linear"
+        })
+        .to_string();
+        let dot: serde_json::Value = serde_json::from_str(&dispatch_json(&dot_req)).unwrap();
+        assert_eq!(dot["ok"], true);
+        assert!(dot["kdr"].as_str().unwrap().contains("connect #a -> #b"));
+
+        let fmt_req =
+            json!({ "op": "format", "source": "artboard \"Hi\" 400x200{\ntext \"Yo\"\n}" })
+                .to_string();
+        let fmt: serde_json::Value = serde_json::from_str(&dispatch_json(&fmt_req)).unwrap();
+        assert_eq!(fmt["ok"], true);
+        assert!(fmt["kdr"].as_str().unwrap().contains("  text \"Yo\""));
+
+        let diff_req = json!({
+            "op": "semantic_diff",
+            "before_source": "artboard \"A\" 600x300 { text #t \"One\" size=18 }",
+            "after_source": "artboard \"A\" 600x300 { text #t \"One\" size=32\n badge #b \"New\" }",
+        })
+        .to_string();
+        let diff: serde_json::Value = serde_json::from_str(&dispatch_json(&diff_req)).unwrap();
+        assert_eq!(diff["ok"], true);
+        assert_eq!(diff["diff"]["identical"], false);
+        assert!(!diff["diff"]["changes"].as_array().unwrap().is_empty());
+
+        let html_req = json!({ "op": "export_html", "source": src }).to_string();
+        let html: serde_json::Value = serde_json::from_str(&dispatch_json(&html_req)).unwrap();
+        assert_eq!(html["ok"], true);
+        assert!(html["html"].as_str().unwrap().contains("Kadro Presenter"));
     }
 }

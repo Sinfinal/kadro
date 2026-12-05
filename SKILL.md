@@ -17,7 +17,7 @@ Use Kadro whenever you need to generate, verify, or diff visual artifacts:
 - Multi-slide presentation decks or resumes exported to multi-page vector **PDF** or fullscreen keyboard presenter **HTML**
 - Mobile/browser/terminal UI mockups and syntax-highlighted code cards
 - Hand-drawn whiteboard sketches (`theme "sketch"` / `sketch=true`)
-- Upgrading Mermaid (`flowchart`, `sequenceDiagram`, `erDiagram`, `stateDiagram-v2`) and Graphviz DOT (`.dot`) into themed diagrams (`kadro import`), plus Markdown fenced-block auto-embedding (`kadro md --write`)
+- Upgrading Mermaid (`flowchart`, `sequenceDiagram`, `erDiagram`, `stateDiagram-v2`) and Graphviz DOT (`.dot`) into themed diagrams (`kadro import`), formatting `.kdr` (`kadro fmt`), comparing scenes across themes (`kadro themes`), and Markdown fenced-block auto-embedding (`kadro md --write`)
 
 ## Recommended Workflow (1–2 Turns)
 
