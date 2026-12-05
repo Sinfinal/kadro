@@ -1,0 +1,42 @@
+theme "obsidian"
+
+artboard "INC-2048 Postmortem — Checkout Pool Exhaustion" size=1280x760 pad=42 gap=18 backdrop=dots {
+  row justify=between align=center {
+    col gap=4 {
+      badge "SEV-1 RESOLVED • US-EAST-1" icon="alert-triangle" color=#fda4af
+      text "INC-2048: Connection Pool Saturation & Automated Recovery" size=26 weight=700
+    }
+    badge "MTTR: 14 min" icon="check-circle" color=#34d399
+  }
+
+  callout type=danger title="Root Cause Summary" text="A retry storm after a 2.1s primary failover exhausted the 120-connection PgBouncer pool because exponential backoff jitter was disabled in checkout-worker v4.18.2."
+
+  row gap=14 {
+    stat label="MTTR" value="14 min" delta="-62% YoY" trend=[38, 29, 21, 14] color=#34d399 icon="clock" grow=1
+    stat label="PEAK 5XX RATE" value="4.8%" delta="0.00% now" trend=[0.1, 4.8, 1.2, 0.0] color=#fb7185 icon="activity" grow=1
+    stat label="AFFECTED ORDERS" value="1,420" delta="100% replayed" trend=[0, 820, 600, 0] color=#fbbf24 icon="shield-alert" grow=1
+    stat label="POOL HEADROOM" value="78%" delta="+45% cap" trend=[12, 24, 60, 78] color=#38bdf8 icon="database" grow=1
+  }
+
+  timeline dir=horizontal items=[
+    { date: "03:12 UTC", title: "Failover Triggered", desc: "AZ-a primary stepped down cleanly in 2.1s", status: "done" },
+    { date: "03:14 UTC", title: "Pool Saturated", desc: "Synchronized retries pinned 120/120 conns", status: "done" },
+    { date: "03:19 UTC", title: "Mitigation Applied", desc: "Traffic shed + PgBouncer pool doubled", status: "done" },
+    { date: "03:26 UTC", title: "Full Recovery", desc: "p99 latency & 5xx returned to baseline", status: "active" },
+  ]
+
+  row gap=16 grow=1 {
+    code lang="diff" title="PR #4892 — Restore Decorrelated Jitter & Cap Retries" grow=1 line_numbers=true {
+      """
+- let delay = Duration::from_millis(250 * 2u64.pow(attempt));
++ let cap = 250 * 2u64.pow(attempt.min(4));
++ let delay = Duration::from_millis(rng.gen_range(50..=cap));
++ client.set_max_in_flight_retries(32);
+"""
+    }
+    col gap=12 w=400 {
+      callout type=tip title="Permanent Safeguards" text="Enabled adaptive concurrency limits + chaos drill for primary failover in staging CI."
+      callout type=info title="Follow-Up Actions" text="3 Jira action items assigned (P0 jitter fix merged, P1 pool alert threshold lowered to 70%)."
+    }
+  }
+}

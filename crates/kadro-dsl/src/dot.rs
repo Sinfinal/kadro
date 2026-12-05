@@ -155,9 +155,9 @@ pub fn dot_to_kdr(src: &str, theme_name: &str) -> Result<String> {
 
     let (w, h, outer_gap) = if horizontal {
         let gap = if max_lbl > 0 {
-            (max_lbl * 8 + 42).clamp(84, 148)
+            (max_lbl * 8 + 54).clamp(98, 160)
         } else {
-            58
+            62
         };
         let width =
             (layers.len() * 195 + layers.len().saturating_sub(1) * gap + 120).clamp(1080, 1800);

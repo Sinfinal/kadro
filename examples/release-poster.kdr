@@ -1,0 +1,50 @@
+theme "linear"
+
+artboard "Release Poster — Kadro v1.8" size=1280x720 pad=46 gap=22 backdrop=radial_glow {
+  row justify=between align=center {
+    col gap=6 {
+      badge "RELEASE v1.8 • PURE RUST" icon="sparkles" color=#a5b4fc
+      text "Ship Pixel-Verified Diagrams at 60 FPS" size=36 weight=700
+      text "Zero Chromium · Zero Node · Deterministic Layout, Visual Lint & Browser WASM" size=15 color=$muted
+    }
+    qr "https://sinfinal.github.io/kadro/" size=96 label="Try Playground"
+  }
+
+  grid cols=3 gap=16 {
+    card pad=18 gap=8 border=#6366f1 accent_bar=#6366f1 shadow=md {
+      row justify=between align=center {
+        text "Canonical Formatter" size=17 weight=700
+        icon "code" size=18 color=#818cf8
+      }
+      text "Format .kdr files deterministically in Git & CI with kadro fmt --check while keeping comments intact." size=13 color=$muted
+    }
+    card pad=18 gap=8 border=#10b981 accent_bar=#10b981 shadow=md {
+      row justify=between align=center {
+        text "Multi-Theme Sheets" size=17 weight=700
+        icon "palette" size=18 color=#34d399
+      }
+      text "Preview any scene side-by-side across Obsidian, Paper, Blueprint & Sketch in 1 command via kadro themes." size=13 color=$muted
+    }
+    card pad=18 gap=8 border=#38bdf8 accent_bar=#38bdf8 shadow=md {
+      row justify=between align=center {
+        text "WASM Playground 2.0" size=17 weight=700
+        icon "cpu" size=18 color=#38bdf8
+      }
+      text "In-browser Rust semantic diff, Graphviz DOT & Mermaid import, and 1-click Presenter HTML exports." size=13 color=$muted
+    }
+  }
+
+  steps dir=horizontal active=4 color=#818cf8 items=[
+    { title: "Install", desc: "1-line verified binary" },
+    { title: "Design", desc: "20 built-in templates" },
+    { title: "Verify", desc: "12 WCAG & layout rules" },
+    { title: "Publish", desc: "SVG, PNG, PDF & TSX" },
+  ]
+
+  code lang="bash" title="Upgrade or Try in 10 Seconds" line_numbers=false {
+    """
+curl -fsSL https://raw.githubusercontent.com/Sinfinal/kadro/main/scripts/install.sh | sh
+kadro doctor && kadro themes roadmap.kdr --themes obsidian,paper,blueprint,sketch --png grid.png
+"""
+  }
+}

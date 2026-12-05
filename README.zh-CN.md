@@ -95,10 +95,11 @@ git clone https://github.com/Sinfinal/kadro.git
 cd kadro
 cargo install --path crates/kadro-cli --locked
 
-# 1. 从 17 套内置模板快速初始化、格式化并导出 SVG / Retina PNG / 矢量 PDF / 演示模式 HTML / React TSX / CSS Tokens
-kadro init kanban-sprint --out sprint.kdr
-kadro fmt sprint.kdr --write
-kadro render sprint.kdr --fix --strict --svg sprint.svg --png sprint.png --pdf sprint.pdf --html deck.html --tsx Sprint.tsx --css-tokens tokens.css
+# 1. 从 20 套内置模板快速初始化、格式化并导出 SVG / Retina PNG / 矢量 PDF / 演示模式 HTML / React TSX / CSS Tokens
+kadro doctor
+kadro init incident-postmortem --out postmortem.kdr
+kadro fmt postmortem.kdr --write
+kadro render postmortem.kdr --fix --strict --svg out.svg --png out.png --pdf out.pdf --html deck.html --tsx Out.tsx --css-tokens tokens.css
 
 # 2. 一行命令横向对比同一场景在多套主题（含暗黑/浅色/蓝图/手绘）下的自动适配效果
 kadro themes sprint.kdr --themes obsidian,paper,blueprint,sketch --png theme-comparison.png
@@ -127,7 +128,7 @@ kadro bench --iterations 15
   <br/><sub><b>多主题一键横向对比图（<code>kadro themes</code>）</b> —— 同一份 <code>.kdr</code> 代码在 <code>obsidian</code>、<code>paper</code>、<code>blueprint</code>、<code>sketch</code> 四种视觉风格下自动完成 WCAG 对比度修复</sub>
 </p>
 
-> 仓库内置 **VS Code / Cursor / Windsurf / Antigravity 语法高亮与代码片段插件**（[`editors/vscode-kadro/`](editors/vscode-kadro/README.md)）与可复用 **GitHub Action**（`uses: Sinfinal/kadro@v1.7.0`）。
+> 仓库内置 **VS Code / Cursor / Windsurf / Antigravity 语法高亮与代码片段插件**（[`editors/vscode-kadro/`](editors/vscode-kadro/README.md)）与可复用 **GitHub Action**（`uses: Sinfinal/kadro@v1.8.0`）。
 
 ---
 

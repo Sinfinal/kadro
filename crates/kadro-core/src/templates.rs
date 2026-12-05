@@ -904,6 +904,197 @@ kadro watch docs/diagrams/ --out-dir docs/assets/ --svg --png --fix
 }
 "#,
     },
+    TemplateDef {
+        id: "incident-postmortem",
+        category: "sre",
+        size: "1280x760",
+        description: "SRE incident postmortem report with severity callout, MTTR KPI sparklines, timeline, and root-cause patch",
+        source: r#"theme "obsidian"
+
+artboard "INC-2048 Postmortem — Checkout Pool Exhaustion" size=1280x760 pad=42 gap=18 backdrop=dots {
+  row justify=between align=center {
+    col gap=4 {
+      badge "SEV-1 RESOLVED • US-EAST-1" icon="alert-triangle" color=#fda4af
+      text "INC-2048: Connection Pool Saturation & Automated Recovery" size=26 weight=700
+    }
+    badge "MTTR: 14 min" icon="check-circle" color=#34d399
+  }
+
+  callout type=danger title="Root Cause Summary" text="A retry storm after a 2.1s primary failover exhausted the 120-connection PgBouncer pool because exponential backoff jitter was disabled in checkout-worker v4.18.2."
+
+  row gap=14 {
+    stat label="MTTR" value="14 min" delta="-62% YoY" trend=[38, 29, 21, 14] color=#34d399 icon="clock" grow=1
+    stat label="PEAK 5XX RATE" value="4.8%" delta="0.00% now" trend=[0.1, 4.8, 1.2, 0.0] color=#fb7185 icon="activity" grow=1
+    stat label="AFFECTED ORDERS" value="1,420" delta="100% replayed" trend=[0, 820, 600, 0] color=#fbbf24 icon="shield-alert" grow=1
+    stat label="POOL HEADROOM" value="78%" delta="+45% cap" trend=[12, 24, 60, 78] color=#38bdf8 icon="database" grow=1
+  }
+
+  timeline dir=horizontal items=[
+    { date: "03:12 UTC", title: "Failover Triggered", desc: "AZ-a primary stepped down cleanly in 2.1s", status: "done" },
+    { date: "03:14 UTC", title: "Pool Saturated", desc: "Synchronized retries pinned 120/120 conns", status: "done" },
+    { date: "03:19 UTC", title: "Mitigation Applied", desc: "Traffic shed + PgBouncer pool doubled", status: "done" },
+    { date: "03:26 UTC", title: "Full Recovery", desc: "p99 latency & 5xx returned to baseline", status: "active" },
+  ]
+
+  row gap=16 grow=1 {
+    code lang="diff" title="PR #4892 — Restore Decorrelated Jitter & Cap Retries" grow=1 line_numbers=true {
+      """
+- let delay = Duration::from_millis(250 * 2u64.pow(attempt));
++ let cap = 250 * 2u64.pow(attempt.min(4));
++ let delay = Duration::from_millis(rng.gen_range(50..=cap));
++ client.set_max_in_flight_retries(32);
+"""
+    }
+    col gap=12 w=400 {
+      callout type=tip title="Permanent Safeguards" text="Enabled adaptive concurrency limits + chaos drill for primary failover in staging CI."
+      callout type=info title="Follow-Up Actions" text="3 Jira action items assigned (P0 jitter fix merged, P1 pool alert threshold lowered to 70%)."
+    }
+  }
+}
+"#,
+    },
+    TemplateDef {
+        id: "microservices-mesh",
+        category: "diagram",
+        size: "1280x720",
+        description: "Multi-tier cloud microservices & event-driven topology with obstacle-avoiding connectors and SLA badges",
+        source: r#"theme "blueprint"
+
+artboard "Cloud Event-Driven Microservices Topology" size=1280x720 pad=42 gap=24 backdrop=blueprint {
+  row justify=between align=center {
+    col gap=4 {
+      badge "PRODUCTION TOPOLOGY • MULTI-AZ" icon="cloud" color=#7dd3fc
+      text "Edge Gateway, Domain Services & Event Backbone" size=28 weight=700
+    }
+    row gap=10 {
+      badge "99.99% SLA" icon="shield-check" color=#34d399
+      badge "p99 < 18ms" icon="zap" color=#fbbf24
+    }
+  }
+
+  row gap=72 grow=1 align=center {
+    col gap=18 w=210 {
+      card #edge pad=16 gap=6 border=#38bdf8 accent_bar=#38bdf8 shadow=md {
+        row justify=between align=center {
+          text "Edge CDN" size=16 weight=700
+          icon "globe" size=18 color=#38bdf8
+        }
+        text "WAF, TLS 1.3 & Anycast PoPs" size=12 color=$muted
+      }
+      card #mobile pad=16 gap=6 border=#818cf8 accent_bar=#818cf8 shadow=md {
+        row justify=between align=center {
+          text "SDK Clients" size=16 weight=700
+          icon "smartphone" size=18 color=#818cf8
+        }
+        text "Web, iOS, CLI & MCP Agents" size=12 color=$muted
+      }
+    }
+
+    card #gw pad=18 gap=8 w=220 border=#7dd3fc accent_bar=#7dd3fc shadow=lg {
+      badge "API GATEWAY" icon="server" color=#7dd3fc
+      text "Envoy + Rust Auth" size=17 weight=700
+      text "Rate limits, JWT verify, mTLS mesh routing" size=12 color=$muted
+    }
+
+    col gap=16 w=240 {
+      card #auth pad=14 gap=4 border=#34d399 accent_bar=#34d399 shadow=md {
+        text "Identity Service" size=15 weight=700
+        text "OAuth2, OIDC & RBAC policy" size=12 color=$muted
+      }
+      card #orders pad=14 gap=4 border=#fbbf24 accent_bar=#fbbf24 shadow=md {
+        text "Billing & Orders" size=15 weight=700
+        text "Idempotent ledger & webhooks" size=12 color=$muted
+      }
+      card #search pad=14 gap=4 border=#c084fc accent_bar=#c084fc shadow=md {
+        text "Vector Search" size=15 weight=700
+        text "Hybrid BM25 + HNSW index" size=12 color=$muted
+      }
+    }
+
+    col gap=16 grow=1 {
+      card #redis pad=14 gap=4 border=#fb7185 accent_bar=#fb7185 shadow=md {
+        text "Redis Cluster" size=15 weight=700
+        text "Sub-ms sessions & token bucket" size=12 color=$muted
+      }
+      card #kafka pad=14 gap=4 border=#f472b6 accent_bar=#f472b6 shadow=md {
+        text "Kafka Event Bus" size=15 weight=700
+        text "Partitioned audit & CDC log" size=12 color=$muted
+      }
+      card #pg pad=14 gap=4 border=#38bdf8 accent_bar=#38bdf8 shadow=md {
+        text "PostgreSQL HA" size=15 weight=700
+        text "Synchronous standby + PITR" size=12 color=$muted
+      }
+    }
+  }
+
+  connect #edge -> #gw label="HTTPS" style=orthogonal color=#38bdf8
+  connect #mobile -> #gw label="gRPC" style=orthogonal color=#818cf8
+  connect #gw -> #auth label="mTLS" style=orthogonal color=#34d399
+  connect #gw -> #orders label="gRPC" style=orthogonal color=#fbbf24
+  connect #gw -> #search label="HTTP/2" style=orthogonal color=#c084fc
+  connect #auth -> #redis label="Cache" style=orthogonal color=#fb7185
+  connect #orders -> #kafka label="Events" style=orthogonal color=#f472b6 dashed=true
+  connect #orders -> #pg label="SQL" style=orthogonal color=#38bdf8
+}
+"#,
+    },
+    TemplateDef {
+        id: "release-poster",
+        category: "social",
+        size: "1280x720",
+        description: "Product release announcement poster with feature grid, upgrade stepper, install command, and QR code",
+        source: r#"theme "linear"
+
+artboard "Release Poster — Kadro v1.8" size=1280x720 pad=46 gap=22 backdrop=radial_glow {
+  row justify=between align=center {
+    col gap=6 {
+      badge "RELEASE v1.8 • PURE RUST" icon="sparkles" color=#a5b4fc
+      text "Ship Pixel-Verified Diagrams at 60 FPS" size=36 weight=700
+      text "Zero Chromium · Zero Node · Deterministic Layout, Visual Lint & Browser WASM" size=15 color=$muted
+    }
+    qr "https://sinfinal.github.io/kadro/" size=96 label="Try Playground"
+  }
+
+  grid cols=3 gap=16 {
+    card pad=18 gap=8 border=#6366f1 accent_bar=#6366f1 shadow=md {
+      row justify=between align=center {
+        text "Canonical Formatter" size=17 weight=700
+        icon "code" size=18 color=#818cf8
+      }
+      text "Format .kdr files deterministically in Git & CI with kadro fmt --check while keeping comments intact." size=13 color=$muted
+    }
+    card pad=18 gap=8 border=#10b981 accent_bar=#10b981 shadow=md {
+      row justify=between align=center {
+        text "Multi-Theme Sheets" size=17 weight=700
+        icon "palette" size=18 color=#34d399
+      }
+      text "Preview any scene side-by-side across Obsidian, Paper, Blueprint & Sketch in 1 command via kadro themes." size=13 color=$muted
+    }
+    card pad=18 gap=8 border=#38bdf8 accent_bar=#38bdf8 shadow=md {
+      row justify=between align=center {
+        text "WASM Playground 2.0" size=17 weight=700
+        icon "cpu" size=18 color=#38bdf8
+      }
+      text "In-browser Rust semantic diff, Graphviz DOT & Mermaid import, and 1-click Presenter HTML exports." size=13 color=$muted
+    }
+  }
+
+  steps dir=horizontal active=4 color=#818cf8 items=[
+    { title: "Install", desc: "1-line verified binary" },
+    { title: "Design", desc: "20 built-in templates" },
+    { title: "Verify", desc: "12 WCAG & layout rules" },
+    { title: "Publish", desc: "SVG, PNG, PDF & TSX" },
+  ]
+
+  code lang="bash" title="Upgrade or Try in 10 Seconds" line_numbers=false {
+    """
+curl -fsSL https://raw.githubusercontent.com/Sinfinal/kadro/main/scripts/install.sh | sh
+kadro doctor && kadro themes roadmap.kdr --themes obsidian,paper,blueprint,sketch --png grid.png
+"""
+  }
+}
+"#,
+    },
 ];
 
 pub fn find_template(id: &str) -> Option<&'static TemplateDef> {

@@ -1,4 +1,5 @@
 mod chart_cli;
+mod doctor_cli;
 mod md;
 mod themes_cli;
 
@@ -341,7 +342,7 @@ enum Commands {
         #[arg(short, long, default_value = "scene.kdr")]
         out: PathBuf,
     },
-    /// Browse built-in themes (12), vector icons (159), and starter templates (17).
+    /// Browse built-in themes (12), vector icons (159), and starter templates (20).
     Catalog {
         #[arg(default_value = "templates")]
         kind: String,
@@ -388,6 +389,12 @@ enum Commands {
     },
     /// Render a scene side-by-side across multiple themes into a single comparison contact sheet (SVG/PNG).
     Themes(Box<ThemesArgs>),
+    /// Run pure-Rust runtime diagnostics and end-to-end parse/layout/lint/SVG/PNG/PDF self-test.
+    Doctor {
+        /// Output machine-readable JSON diagnostics.
+        #[arg(long)]
+        json: bool,
+    },
 }
 
 fn main() -> ExitCode {
@@ -478,6 +485,7 @@ fn run(cli: Cli) -> Result<ExitCode> {
             check,
         } => run_fmt(&inputs, write, check),
         Commands::Themes(a) => cmd_themes(*a),
+        Commands::Doctor { json } => doctor_cli::run_doctor(json),
     }
 }
 

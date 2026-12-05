@@ -71,7 +71,7 @@ Mutate an active named session surgically without resending full DSL source. Sup
 Compute SSIM structural similarity (`0..1`), MAE, changed pixel %, changed bounding box, semantic layout shifts (`added`/`removed`/`moved`/`resized`), and export a magenta-highlighted visual diff heatmap PNG.
 
 ### 5. `catalog`
-Query built-in `themes` (12), searchable `icons` (125+), `templates`, specific `template` source, compact DSL `spec`, or `gbnf` constrained-decoding grammar.
+Query built-in `themes` (12), searchable `icons` (159), `templates` (20), specific `template` source, compact DSL `spec`, or `gbnf` constrained-decoding grammar.
 
 ---
 

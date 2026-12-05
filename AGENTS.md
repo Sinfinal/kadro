@@ -4,7 +4,7 @@
 **Kadro** is a pure-Rust headless 2D design, Flexbox/Grid auto-layout, diagram, chart, deterministic visual-lint, WASM playground, and multi-format export engine built for AI agents and developers.
 
 ## Architecture (10-Crate Workspace)
-1. `crates/kadro-core` — Scene IR (`Document`, `Artboard`, `Node`, `Connector`), sRGB/HSL/WCAG 2.1 math, 12 curated themes, 159 embedded vector icons, 17 starter templates.
+1. `crates/kadro-core` — Scene IR (`Document`, `Artboard`, `Node`, `Connector`), sRGB/HSL/WCAG 2.1 math, 12 curated themes, 159 embedded vector icons, 20 starter templates.
 2. `crates/kadro-dsl` — Hand-written lexer & recursive-descent parser for `.kdr` (variables, arithmetic, color functions, components, bounded loops), canonical formatter (`format_kdr`), JSON/YAML/Mermaid (4 kinds)/Graphviz DOT importers, GBNF grammar.
 3. `crates/kadro-layout` — `taffy` 0.16 Flexbox/Grid layout engine, cached O(1) embedded OFL `ttf-parser` glyph width measurement & CJK kinsoku shori wrapping, obstacle-avoiding orthogonal connector router with global label pill de-overlapping, effective alpha-blended background tracking.
 4. `crates/kadro-lint` — 12 deterministic visual craftsmanship rules + multi-pass auto-fixer.
@@ -13,7 +13,7 @@
 7. `crates/kadro-mcp` — 5-tool JSON-RPC 2.0 MCP server (`render`, `inspect`, `patch`, `diff`, `catalog`) over stdio and Streamable HTTP (`--http`) with transactional undo/redo/snapshots.
 8. `crates/kadro-studio` — Embedded zero-dep Live Studio 2.0 HTTP workbench (hot reload, pan/zoom, line-jump inspector, visual diff, Mermaid & DOT importers, DSL formatter).
 9. `crates/kadro-wasm` — Zero-glue `wasm32-unknown-unknown` engine powering the live GitHub Pages Playground 2.0 (`web/index.html` → `https://sinfinal.github.io/kadro/`).
-10. `crates/kadro-cli` — Unified `kadro` binary (`render`, `eval`, `fmt`, `themes`, `og`, `chart`, `md`, `watch`, `batch`, `lint`, `inspect`, `diff`, `import`, `init`, `catalog`, `spec`, `serve`, `mcp`, `bench`).
+10. `crates/kadro-cli` — Unified `kadro` binary (`render`, `eval`, `fmt`, `themes`, `og`, `chart`, `md`, `watch`, `batch`, `lint`, `inspect`, `diff`, `import`, `init`, `catalog`, `spec`, `serve`, `mcp`, `doctor`, `bench`).
 
 ## Invariants
 - **Zero external runtime dependencies**: never shell out to Chromium, Node, Python, ImageMagick, or external font downloaders.

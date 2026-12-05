@@ -1,0 +1,78 @@
+theme "blueprint"
+
+artboard "Cloud Event-Driven Microservices Topology" size=1280x720 pad=42 gap=24 backdrop=blueprint {
+  row justify=between align=center {
+    col gap=4 {
+      badge "PRODUCTION TOPOLOGY • MULTI-AZ" icon="cloud" color=#7dd3fc
+      text "Edge Gateway, Domain Services & Event Backbone" size=28 weight=700
+    }
+    row gap=10 {
+      badge "99.99% SLA" icon="shield-check" color=#34d399
+      badge "p99 < 18ms" icon="zap" color=#fbbf24
+    }
+  }
+
+  row gap=72 grow=1 align=center {
+    col gap=18 w=210 {
+      card #edge pad=16 gap=6 border=#38bdf8 accent_bar=#38bdf8 shadow=md {
+        row justify=between align=center {
+          text "Edge CDN" size=16 weight=700
+          icon "globe" size=18 color=#38bdf8
+        }
+        text "WAF, TLS 1.3 & Anycast PoPs" size=12 color=$muted
+      }
+      card #mobile pad=16 gap=6 border=#818cf8 accent_bar=#818cf8 shadow=md {
+        row justify=between align=center {
+          text "SDK Clients" size=16 weight=700
+          icon "smartphone" size=18 color=#818cf8
+        }
+        text "Web, iOS, CLI & MCP Agents" size=12 color=$muted
+      }
+    }
+
+    card #gw pad=18 gap=8 w=220 border=#7dd3fc accent_bar=#7dd3fc shadow=lg {
+      badge "API GATEWAY" icon="server" color=#7dd3fc
+      text "Envoy + Rust Auth" size=17 weight=700
+      text "Rate limits, JWT verify, mTLS mesh routing" size=12 color=$muted
+    }
+
+    col gap=16 w=240 {
+      card #auth pad=14 gap=4 border=#34d399 accent_bar=#34d399 shadow=md {
+        text "Identity Service" size=15 weight=700
+        text "OAuth2, OIDC & RBAC policy" size=12 color=$muted
+      }
+      card #orders pad=14 gap=4 border=#fbbf24 accent_bar=#fbbf24 shadow=md {
+        text "Billing & Orders" size=15 weight=700
+        text "Idempotent ledger & webhooks" size=12 color=$muted
+      }
+      card #search pad=14 gap=4 border=#c084fc accent_bar=#c084fc shadow=md {
+        text "Vector Search" size=15 weight=700
+        text "Hybrid BM25 + HNSW index" size=12 color=$muted
+      }
+    }
+
+    col gap=16 grow=1 {
+      card #redis pad=14 gap=4 border=#fb7185 accent_bar=#fb7185 shadow=md {
+        text "Redis Cluster" size=15 weight=700
+        text "Sub-ms sessions & token bucket" size=12 color=$muted
+      }
+      card #kafka pad=14 gap=4 border=#f472b6 accent_bar=#f472b6 shadow=md {
+        text "Kafka Event Bus" size=15 weight=700
+        text "Partitioned audit & CDC log" size=12 color=$muted
+      }
+      card #pg pad=14 gap=4 border=#38bdf8 accent_bar=#38bdf8 shadow=md {
+        text "PostgreSQL HA" size=15 weight=700
+        text "Synchronous standby + PITR" size=12 color=$muted
+      }
+    }
+  }
+
+  connect #edge -> #gw label="HTTPS" style=orthogonal color=#38bdf8
+  connect #mobile -> #gw label="gRPC" style=orthogonal color=#818cf8
+  connect #gw -> #auth label="mTLS" style=orthogonal color=#34d399
+  connect #gw -> #orders label="gRPC" style=orthogonal color=#fbbf24
+  connect #gw -> #search label="HTTP/2" style=orthogonal color=#c084fc
+  connect #auth -> #redis label="Cache" style=orthogonal color=#fb7185
+  connect #orders -> #kafka label="Events" style=orthogonal color=#f472b6 dashed=true
+  connect #orders -> #pg label="SQL" style=orthogonal color=#38bdf8
+}

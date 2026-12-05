@@ -436,5 +436,13 @@ fn cli_strict_lint_failure_diff_threshold_failure_and_batch() {
     let sheet_txt = std::fs::read_to_string(&sheet_svg).unwrap();
     assert!(sheet_txt.contains("OBSIDIAN") && sheet_txt.contains("PAPER"));
 
+    // 9. `kadro doctor --json` runtime health self-test
+    let doc_out = kadro_bin().args(["doctor", "--json"]).output().unwrap();
+    assert!(doc_out.status.success());
+    let doc_v: serde_json::Value = serde_json::from_slice(&doc_out.stdout).unwrap();
+    assert_eq!(doc_v["ok"], true);
+    assert_eq!(doc_v["catalog"]["templates"], 20);
+    assert_eq!(doc_v["embedded_fonts"]["count"], 5);
+
     let _ = std::fs::remove_dir_all(&dir);
 }

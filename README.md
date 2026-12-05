@@ -46,15 +46,15 @@ AI coding agents (Claude Code, Codex, OpenCode, Cursor, Antigravity, Gemini CLI)
 
 ## Benchmarks vs Browser & Manual Stacks
 
-Reproducible via `kadro bench --iterations 12` (see full breakdown in [`docs/benchmarks.md`](docs/benchmarks.md)):
+Reproducible via `kadro bench --iterations 15` (see full 20-template breakdown in [`docs/benchmarks.md`](docs/benchmarks.md)):
 
 | Metric | Raw LLM SVG | Headless Chrome / Puppeteer | Figma Desktop MCP | **Kadro (Pure Rust)** |
 |---|---|---|---|---|
-| **Install / Runtime Footprint** | 0 MB | ~480 MB + Node | Desktop GUI App | **~7.6 MB single binary** *(incl. 5 OFL fonts)* |
-| **Parse + Layout + Lint + SVG** | Manual coords | ~1,400 ms | ~800 ms + GUI | **1.0 – 4.0 ms** |
-| **Cold-Start 1× PNG Render** | Needs browser | ~1,400 ms | API rate-limited | **~55 – 180 ms** *(114 ms cold)* |
-| **Multi-Page Vector PDF** | Unsupported | ~1,600 ms | Manual export | **17 – 57 ms** |
-| **Source Compactness vs SVG** | 1.0× | ~1.5× | N/A | **4.1× – 11.8× smaller** |
+| **Install / Runtime Footprint** | 0 MB | ~480 MB + Node | Desktop GUI App | **8.5 MB single binary** *(incl. 5 OFL fonts)* |
+| **Parse + Layout + Lint + SVG** | Manual coords | ~1,400 ms | ~800 ms + GUI | **0.5 – 2.5 ms** |
+| **Cold-Start 1× PNG Render** | Needs browser | ~1,400 ms | API rate-limited | **31 – 102 ms** *(53.2 ms cold)* |
+| **Multi-Page Vector PDF** | Unsupported | ~1,600 ms | Manual export | **10 – 46 ms** |
+| **Source Compactness vs SVG** | 1.0× | ~1.5× | N/A | **4.1× – 25.8× smaller** |
 | **Deterministic Visual Lint** | None | Vision LLM ($$$) | None | **12 rules + `--fix` (< 2 ms)** |
 | **MCP Schema Budget** | — | 3k–12k tokens | 4k–15k tokens | **< 950 tokens (5 fused tools)** |
 
@@ -98,6 +98,10 @@ Reproducible via `kadro bench --iterations 12` (see full breakdown in [`docs/ben
   <tr>
     <td width="50%"><img src="assets/showcase/graphviz-upgrade.png" alt="Graphviz DOT Upgraded by Kadro" /><br/><sub><b>Graphviz DOT Upgrade</b> — <code>kadro import --from dot</code> turns legacy <code>.dot</code> into themed diagrams</sub></td>
     <td width="50%"><img src="assets/showcase/csv-chart-cli.png" alt="CSV to Chart CLI" /><br/><sub><b>1-Command CSV/JSON Charts</b> — <code>kadro chart data.csv --type bar --png</code> (zero Python/Matplotlib)</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="assets/showcase/incident-postmortem.png" alt="SRE Incident Postmortem Report" /><br/><sub><b>SRE Incident Postmortems</b> — danger callout, MTTR sparklines, timeline &amp; git <code>diff</code> block</sub></td>
+    <td width="50%"><img src="assets/showcase/microservices-mesh.png" alt="Cloud Microservices Topology" /><br/><sub><b>Cloud Microservices Topology</b> — zero-crossing blueprint orthogonal routing &amp; SLA pills</sub></td>
   </tr>
 </table>
 
@@ -158,7 +162,7 @@ artboard "Hello" size=960x420 pad=44 gap=20 backdrop=dots {
 EOF
 ```
 
-### 2. Scaffold From 17 Built-In Templates, 1-Command `kadro og`, or Multi-Theme Contact Sheet (`kadro themes`)
+### 2. Scaffold From 20 Built-In Templates, 1-Command `kadro og`, or Multi-Theme Contact Sheet (`kadro themes`)
 
 ```bash
 kadro catalog templates
@@ -226,7 +230,7 @@ kadro diff baseline.png candidate.png --out diff-heatmap.png --threshold 0.995
 - **Reusable GitHub Action**: Drop directly into `.github/workflows/diagrams.yml`:
 
 ```yaml
-- uses: Sinfinal/kadro@v1.7.0
+- uses: Sinfinal/kadro@v1.8.0
   with:
     input: docs/diagrams/
     out-dir: docs/assets/
@@ -301,9 +305,10 @@ Read https://raw.githubusercontent.com/Sinfinal/kadro/main/docs/agent-setup.md a
 | `kadro serve [file]` | Start embedded Live Studio 2.0 with hot-reload, pan/zoom, overlays, visual diff, and exports |
 | `kadro mcp [--http]` | Run ultra-lean 5-tool JSON-RPC 2.0 MCP server over stdio or Streamable HTTP |
 | `kadro import <file>` | Convert Mermaid (`flowchart`/`sequence`/`erDiagram`/`state`) or Graphviz DOT (`.dot`) to themed `.kdr` |
-| `kadro init [template]` | Scaffold a `.kdr` scene from 17 built-in templates |
-| `kadro catalog` | Browse `themes` (12), `icons` (159 searchable), and `templates` (17) |
+| `kadro init [template]` | Scaffold a `.kdr` scene from 20 built-in templates |
+| `kadro catalog` | Browse `themes` (12), `icons` (159 searchable), and `templates` (20) |
 | `kadro spec` | Print compact DSL reference, `--gbnf` constrained-decoding grammar, or `--schema` JSON Schema |
+| `kadro doctor` | Verify binary, embedded OFL fonts, catalog counts, and end-to-end SVG/PNG/PDF self-test |
 | `kadro bench` | Run reproducible parse, layout, SVG, PNG, PDF, and compression benchmarks |
 
 ---

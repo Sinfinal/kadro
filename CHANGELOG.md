@@ -2,6 +2,20 @@
 
 All notable changes to **Kadro** will be documented in this file.
 
+## [1.8.0] - 2026-12-06
+
+### Added
+- **Runtime Self-Diagnostics (`kadro doctor`)**: Verifies executable footprint, all 5 embedded OFL font faces (`1,142 KB`), catalog counts (12 themes, 159 icons, 20 templates, 12 lint rules), and executes a live parse → layout → lint → SVG 1.1 → PNG → Vector PDF end-to-end self-test with `--json` output.
+- **3 New Starter Templates (`incident-postmortem`, `microservices-mesh`, `release-poster` — 20 Built-In Templates Total)**:
+  - `incident-postmortem`: SRE incident report with severity callout, 4 MTTR/impact KPI sparklines, timeline progression, and syntax-highlighted git `diff` root-cause fix.
+  - `microservices-mesh`: Zero-edge-crossing multi-AZ cloud topology on the `blueprint` CAD grid.
+  - `release-poster`: Launch announcement poster with 3-column feature cards, numbered upgrade stepper, install snippet, and scannable QR code.
+
+### Improved
+- **Graphviz DOT Connector Breathing Room**: Widened horizontal labeled edge corridor minimum gap (`98–160px`) so DOT edge pills sit cleanly centered without grazing neighboring cards.
+- **Playground 2.0 Single-Row Canvas Bar**: Truncates overly long artboard tab titles cleanly (`max-width: 210px; text-overflow: ellipsis`) so canvas controls stay on one crisp line.
+- **Complete Docs & Benchmarks Sync**: Refreshed `docs/benchmarks.md` across all 20 templates (53.2 ms cold-start PNG, 0.46–2.4 ms parse+layout+SVG), synced `grammar/kadro.gbnf` & `KADRO_DSL_SPEC` for all 28 elements, and updated `docs/agent-setup.md`, `docs/dsl-reference.md`, and `docs/mcp-guide.md`.
+
 ## [1.7.0] - 2026-12-06
 
 ### Added

@@ -4,18 +4,26 @@ Paste this into Claude Code, Codex, Cursor, OpenCode, Gemini CLI, or Antigravity
 
 ## 1. Build or Install `kadro`
 
-Option A — Build from source (requires Rust 1.85+):
+Option A — 1-line SHA256-verified prebuilt binary (zero Rust required):
+```bash
+# macOS & Linux
+curl -fsSL https://raw.githubusercontent.com/Sinfinal/kadro/main/scripts/install.sh | sh
+```
+```powershell
+# Windows (PowerShell)
+irm https://raw.githubusercontent.com/Sinfinal/kadro/main/scripts/install.ps1 | iex
+```
+
+Option B — Build from source (requires Rust 1.85+):
 ```bash
 git clone https://github.com/Sinfinal/kadro.git
 cd kadro
 cargo install --path crates/kadro-cli --locked
 ```
 
-Option B — Download a prebuilt binary from [GitHub Releases](https://github.com/Sinfinal/kadro/releases) and place `kadro` on your `PATH`.
-
-Verify installation:
+Verify installation & embedded fonts:
 ```bash
-kadro --version
+kadro doctor
 kadro catalog templates
 ```
 
@@ -43,6 +51,13 @@ args = ["mcp"]
     }
   }
 }
+```
+
+### Streamable HTTP MCP Transport (Remote / Shared Agent Server)
+```bash
+kadro mcp --http 127.0.0.1:7755
+# POST http://127.0.0.1:7755/mcp
+# GET  http://127.0.0.1:7755/health
 ```
 
 ## 3. Install the Agent Skill (`SKILL.md`)
