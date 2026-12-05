@@ -1,0 +1,66 @@
+name: Deploy WASM Playground
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - uses: Swatinem/rust-cache@v2
+      - name: Build kadro-wasm (release)
+        run: cargo build --release -p kadro-wasm --target wasm32-unknown-unknown
+      - name: Smoke-test compiled WASM module in Node.js
+        run: |
+          node -e "
+          const fs = require('fs');
+          const bytes = fs.readFileSync('target/wasm32-unknown-unknown/release/kadro_wasm.wasm');
+          WebAssembly.instantiate(bytes, {}).then(({ instance }) => {
+            const { memory, kadro_alloc, kadro_dealloc, kadro_call, kadro_result_ptr } = instance.exports;
+            const enc = new TextEncoder().encode(JSON.stringify({ op: 'meta' }));
+            const p = kadro_alloc(enc.length);
+            new Uint8Array(memory.buffer, p, enc.length).set(enc);
+            const len = kadro_call(p, enc.length);
+            kadro_dealloc(p, enc.length);
+            const meta = JSON.parse(new TextDecoder().decode(new Uint8Array(memory.buffer, kadro_result_ptr(), len)));
+            console.log('WASM verified:', meta.version, meta.themes.length, 'themes,', meta.templates.length, 'templates');
+            if (!meta.ok) process.exit(1);
+          });
+          "
+      - name: Assemble GitHub Pages bundle
+        run: |
+          mkdir -p _site
+          cp web/index.html _site/index.html
+          cp target/wasm32-unknown-unknown/release/kadro_wasm.wasm _site/kadro_wasm.wasm
+          touch _site/.nojekyll
+          ls -lh _site/
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    needs: build
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

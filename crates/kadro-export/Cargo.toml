@@ -10,7 +10,7 @@ description = "Exporters for Kadro: React + Tailwind v4 TSX, standalone interact
 kadro-core.workspace = true
 kadro-layout.workspace = true
 kadro-lint.workspace = true
-kadro-render.workspace = true
+kadro-render = { path = "../kadro-render", default-features = false }
 serde.workspace = true
 serde_json.workspace = true
 

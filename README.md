@@ -9,30 +9,36 @@
 </p>
 
 <p align="center">
+  <a href="https://sinfinal.github.io/kadro/"><img src="https://img.shields.io/badge/▶_Live_Playground-Pure_Rust_WASM-6366f1?style=for-the-badge" alt="Try Live WASM Playground" /></a>
+</p>
+
+<p align="center">
   <a href="https://github.com/Sinfinal/kadro/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/Sinfinal/kadro/ci.yml?branch=main&style=flat-square&label=CI" alt="CI" /></a>
   <a href="https://github.com/Sinfinal/kadro/releases"><img src="https://img.shields.io/github/v/release/Sinfinal/kadro?style=flat-square&color=6366f1" alt="Release" /></a>
+  <a href="https://sinfinal.github.io/kadro/"><img src="https://img.shields.io/badge/Playground-WASM_Live-10b981?style=flat-square" alt="Playground" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-10b981?style=flat-square" alt="License" /></a>
   <img src="https://img.shields.io/badge/Rust-1.85%2B-f97316?style=flat-square&logo=rust" alt="Rust" />
   <img src="https://img.shields.io/badge/MCP-5%20tools%20%3C950%20tok-38bdf8?style=flat-square" alt="MCP" />
 </p>
 
 <p align="center">
-  <strong>English</strong> · <a href="README.zh-CN.md">简体中文</a> · <a href="docs/dsl-reference.md">DSL Reference</a> · <a href="docs/lint-rules.md">12 Lint Rules</a> · <a href="docs/mcp-guide.md">MCP Guide</a> · <a href="docs/benchmarks.md">Benchmarks</a>
+  <strong>English</strong> · <a href="README.zh-CN.md">简体中文</a> · <a href="https://sinfinal.github.io/kadro/">Live WASM Playground</a> · <a href="docs/dsl-reference.md">DSL Reference</a> · <a href="docs/lint-rules.md">12 Lint Rules</a> · <a href="docs/mcp-guide.md">MCP Guide</a> · <a href="docs/benchmarks.md">Benchmarks</a>
 </p>
 
 ---
 
 AI coding agents (Claude Code, Codex, OpenCode, Cursor, Antigravity, Gemini CLI) generate architecture diagrams, README banners, OG cards, dashboards, charts, UI mockups, and slide decks every day—yet they are stuck between **brittle hand-coded `<svg>`** (overlapping text, clipped boxes, broken contrast), **480 MB headless Chromium/Puppeteer stacks**, or **GUI-bound Figma Desktop bridges**.
 
-**Kadro** replaces all of them with **one zero-dependency pure-Rust binary**:
-- **Declarative `.kdr` DSL** (`4×–11.8×` more compact than raw SVG) + JSON, YAML, and **Mermaid** (`flowchart` & `sequenceDiagram`) import
+**Kadro** replaces all of them with **one zero-dependency pure-Rust binary** (plus a **zero-install client-side WASM Playground**):
+- **Declarative `.kdr` DSL** (`4×–11.8×` more compact than raw SVG) + JSON, YAML, and **Mermaid** (`flowchart`, `sequenceDiagram`, `erDiagram`, `stateDiagram-v2`) import
 - **Real Flexbox & CSS Grid Auto-Layout** (`taffy`) + **O(1) cached embedded OFL typography** (`IBM Plex Sans` + `JetBrains Mono`) so text wraps accurately and never collides across Windows, macOS, and Linux CI
-- **Obstacle-Avoiding Diagram Connectors** (`orthogonal`, `curved`, `straight`, `elbow`, hand-drawn `sketch` + arrowheads, diamonds, circles, and ERD crow's feet)
-- **8 Pure-Vector Chart Types** (`bar`, `hbar`, `line`, `area`, `donut`, `spark`, `radar`, `heatmap`), syntax-highlighted `code` blocks, OS/device `window` frames (`mac`, `terminal`, `browser`, `phone`), and `table`s
+- **Obstacle-Avoiding Diagram Connectors** (`orthogonal`, `curved`, `straight`, `elbow`, hand-drawn `sketch` + automatic connector label de-overlapping + arrowheads, diamonds, circles, and ERD crow's feet)
+- **8 Pure-Vector Chart Types** (`bar`, `hbar`, `line`, `area`, `donut`, `spark`, `radar`, `heatmap`), **159 built-in vector icons**, pure-Rust vector `qr` codes, `callout` alert boxes, `timeline` roadmaps, `tree` repo explorers, `stat` KPI sparkline cards, syntax-highlighted `code` blocks, OS/device `window` frames (`mac`, `terminal`, `browser`, `phone`), and `table`s
 - **12 Deterministic Visual Craftsmanship Lint Rules + `--fix` Auto-Repair** (WCAG 2.1 AA contrast solver, overlap, canvas clip, text overflow, arrow collision, cramped padding, tiny fonts, broken refs — in `< 2 ms`, zero ML weights)
-- **Multi-Format Export:** Strict SVG 1.1, Retina PNG (`1×`/`2×`/`3×` via `resvg`/`tiny-skia`), **Multi-Page Vector PDF** (`svg2pdf`), **React + Tailwind v4 TSX**, standalone HTML viewer, and **W3C Design Tokens JSON**
-- **SSIM Pixel + Semantic Layout Diff (`kadro diff`)** for visual regression gates in CI
+- **Multi-Format Export:** Strict SVG 1.1, Retina PNG (`1×`/`2×`/`3×` via `resvg`/`tiny-skia`), **Multi-Page Vector PDF** (`svg2pdf`), **React + Tailwind v4 TSX**, standalone HTML viewer, **W3C Design Tokens JSON**, and **CSS / Tailwind v4 `@theme` tokens**
+- **1-Command Social Cards (`kadro og`) & SSIM Visual Regression Diff (`kadro diff`)** for CI gates
 - **Ultra-Lean 5-Tool MCP Server (`kadro mcp`, `< 950` schema tokens)** with stateful transactional `patch` / `undo` / `redo` / `snapshot`
+- **Live Studio 2.0 (`kadro serve`) & Live Browser WASM Playground ([sinfinal.github.io/kadro](https://sinfinal.github.io/kadro/))** — edit `.kdr`, inspect WCAG/geometry, jump to DSL line, import Mermaid, diff baselines, and export with zero install
 - **Embedded Live Preview Studio (`kadro serve`)** with split editor, file hot-reload, bounds/WCAG/lint overlays, and one-click downloads
 
 > **Every single image in this README was rendered directly by `kadro` itself with zero browser or GUI tools.**

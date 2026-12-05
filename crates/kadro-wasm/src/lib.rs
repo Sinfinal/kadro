@@ -1,0 +1,325 @@
+use kadro_core::*;
+use kadro_dsl::{mermaid_to_kdr, parse_auto};
+use kadro_export::{build_inspect_report, export_css_tokens, export_react_tsx, export_w3c_tokens};
+use kadro_layout::solve_document;
+use kadro_lint::{lint_and_fix, lint_layout};
+use kadro_render::{SvgOptions, render_artboard_svg};
+use serde::Deserialize;
+use serde_json::json;
+use std::cell::RefCell;
+
+thread_local! {
+    static RESULT_BUF: RefCell<Vec<u8>> = const { RefCell::new(Vec::new()) };
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(tag = "op", rename_all = "snake_case")]
+enum WasmRequest {
+    Meta,
+    CatalogIcons {
+        #[serde(default)]
+        query: String,
+    },
+    Render {
+        source: String,
+        #[serde(default)]
+        theme: Option<String>,
+        #[serde(default)]
+        auto_fix: bool,
+        #[serde(default)]
+        debug_bounds: bool,
+        #[serde(default)]
+        lint_overlay: bool,
+    },
+    ImportMermaid {
+        mermaid: String,
+        #[serde(default = "default_theme")]
+        theme: String,
+    },
+    ExportTsx {
+        source: String,
+        #[serde(default)]
+        theme: Option<String>,
+        #[serde(default)]
+        auto_fix: bool,
+        #[serde(default)]
+        artboard_index: usize,
+    },
+    ExportCssTokens {
+        source: String,
+        #[serde(default)]
+        theme: Option<String>,
+        #[serde(default)]
+        auto_fix: bool,
+    },
+    ExportW3cTokens {
+        source: String,
+        #[serde(default)]
+        theme: Option<String>,
+        #[serde(default)]
+        auto_fix: bool,
+    },
+}
+
+fn default_theme() -> String {
+    "obsidian".to_string()
+}
+
+fn eval_doc(
+    source: &str,
+    theme: Option<&str>,
+    auto_fix: bool,
+) -> Result<(
+    Document,
+    kadro_layout::LayoutDocument,
+    kadro_lint::LintReport,
+)> {
+    let mut doc = parse_auto(source, None)?;
+    if let Some(th) = theme
+        && !th.is_empty()
+        && th != "auto"
+    {
+        doc.theme = th.to_string();
+    }
+    let (layout, lint) = if auto_fix {
+        lint_and_fix(&mut doc, 4)?
+    } else {
+        let l = solve_document(&doc)?;
+        let r = lint_layout(&l);
+        (l, r)
+    };
+    Ok((doc, layout, lint))
+}
+
+/// Dispatch a JSON request string through the Kadro engine and return a JSON response string.
+pub fn dispatch_json(req_json: &str) -> String {
+    let req: WasmRequest = match serde_json::from_str(req_json) {
+        Ok(r) => r,
+        Err(e) => {
+            return json!({ "ok": false, "error": format!("Invalid request: {e}") }).to_string();
+        }
+    };
+
+    let res: Result<serde_json::Value> = match req {
+        WasmRequest::Meta => {
+            let themes: Vec<_> = Theme::all()
+                .into_iter()
+                .map(|t| {
+                    json!({
+                        "name": t.name,
+                        "dark": t.dark,
+                        "accent": t.accent.to_hex(),
+                        "description": t.description,
+                    })
+                })
+                .collect();
+            let templates: Vec<_> = TEMPLATES
+                .iter()
+                .map(|t| {
+                    json!({
+                        "id": t.id,
+                        "category": t.category,
+                        "size": t.size,
+                        "description": t.description,
+                        "source": t.source,
+                    })
+                })
+                .collect();
+            Ok(json!({
+                "ok": true,
+                "version": env!("CARGO_PKG_VERSION"),
+                "themes": themes,
+                "templates": templates,
+                "icons_count": ICONS.len(),
+            }))
+        }
+        WasmRequest::CatalogIcons { query } => {
+            let q = query.trim().to_ascii_lowercase();
+            let icons: Vec<_> = ICONS
+                .iter()
+                .filter(|i| q.is_empty() || i.name.contains(&q) || i.category.contains(&q))
+                .map(|i| json!({ "name": i.name, "category": i.category }))
+                .collect();
+            Ok(json!({ "ok": true, "icons": icons }))
+        }
+        WasmRequest::Render {
+            source,
+            theme,
+            auto_fix,
+            debug_bounds,
+            lint_overlay,
+        } => eval_doc(&source, theme.as_deref(), auto_fix).map(|(_, layout, lint)| {
+            let opts = SvgOptions {
+                debug_bounds,
+                lint_overlay: if lint_overlay {
+                    lint.issues.clone()
+                } else {
+                    Vec::new()
+                },
+            };
+            let mut total_svg_bytes = 0usize;
+            let artboards: Vec<_> = layout
+                .artboards
+                .iter()
+                .map(|ab| {
+                    let svg = render_artboard_svg(ab, &opts);
+                    total_svg_bytes += svg.len();
+                    json!({
+                        "id": ab.id,
+                        "name": ab.name,
+                        "width": ab.width,
+                        "height": ab.height,
+                        "svg_bytes": svg.len(),
+                        "svg": svg,
+                    })
+                })
+                .collect();
+            let inspect = build_inspect_report(&layout);
+            let dsl_bytes = source.len().max(1);
+            let ratio = ((total_svg_bytes as f64 / dsl_bytes as f64) * 10.0).round() / 10.0;
+            json!({
+                "ok": true,
+                "dsl_bytes": source.len(),
+                "svg_bytes": total_svg_bytes,
+                "compression_ratio": ratio,
+                "artboards": artboards,
+                "lint": lint,
+                "inspect": inspect,
+            })
+        }),
+        WasmRequest::ImportMermaid { mermaid, theme } => {
+            mermaid_to_kdr(&mermaid, &theme).map(|kdr| json!({ "ok": true, "kdr": kdr }))
+        }
+        WasmRequest::ExportTsx {
+            source,
+            theme,
+            auto_fix,
+            artboard_index,
+        } => eval_doc(&source, theme.as_deref(), auto_fix).and_then(|(_, layout, _)| {
+            let ab = layout
+                .artboards
+                .get(artboard_index)
+                .or_else(|| layout.artboards.first())
+                .ok_or_else(|| KadroError::Export("No artboards in document".into()))?;
+            Ok(json!({ "ok": true, "tsx": export_react_tsx(ab, None) }))
+        }),
+        WasmRequest::ExportCssTokens {
+            source,
+            theme,
+            auto_fix,
+        } => eval_doc(&source, theme.as_deref(), auto_fix)
+            .map(|(doc, _, _)| json!({ "ok": true, "css": export_css_tokens(&doc) })),
+        WasmRequest::ExportW3cTokens {
+            source,
+            theme,
+            auto_fix,
+        } => eval_doc(&source, theme.as_deref(), auto_fix)
+            .map(|(doc, _, _)| json!({ "ok": true, "tokens": export_w3c_tokens(&doc) })),
+    };
+
+    match res {
+        Ok(v) => v.to_string(),
+        Err(e) => json!({ "ok": false, "error": e.to_string() }).to_string(),
+    }
+}
+
+/// Allocate `len` bytes in WASM linear memory so the JS host can copy UTF-8 JSON into it.
+#[unsafe(no_mangle)]
+pub extern "C" fn kadro_alloc(len: usize) -> *mut u8 {
+    let mut buf = Vec::<u8>::with_capacity(len.max(1));
+    let ptr = buf.as_mut_ptr();
+    std::mem::forget(buf);
+    ptr
+}
+
+/// Free a buffer previously allocated with `kadro_alloc`.
+///
+/// # Safety
+/// `ptr` must have been returned by `kadro_alloc(len)` and not already freed.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn kadro_dealloc(ptr: *mut u8, len: usize) {
+    if !ptr.is_null() {
+        let cap = len.max(1);
+        drop(unsafe { Vec::from_raw_parts(ptr, 0, cap) });
+    }
+}
+
+/// Execute a JSON request buffer and store the UTF-8 JSON response in the internal result buffer.
+/// Returns the byte length of the response; read bytes from `kadro_result_ptr()`.
+///
+/// # Safety
+/// `ptr` must point to `len` valid readable bytes in linear memory.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn kadro_call(ptr: *const u8, len: usize) -> usize {
+    let slice = if ptr.is_null() || len == 0 {
+        &[][..]
+    } else {
+        unsafe { std::slice::from_raw_parts(ptr, len) }
+    };
+    let input = std::str::from_utf8(slice).unwrap_or("{}");
+    let response = dispatch_json(input);
+    let bytes = response.into_bytes();
+    let out_len = bytes.len();
+    RESULT_BUF.with(|cell| {
+        *cell.borrow_mut() = bytes;
+    });
+    out_len
+}
+
+/// Pointer to the latest UTF-8 JSON response buffer produced by `kadro_call`.
+#[unsafe(no_mangle)]
+pub extern "C" fn kadro_result_ptr() -> *const u8 {
+    RESULT_BUF.with(|cell| cell.borrow().as_ptr())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn wasm_dispatch_handles_meta_render_mermaid_and_exports() {
+        let meta: serde_json::Value =
+            serde_json::from_str(&dispatch_json(r#"{"op":"meta"}"#)).unwrap();
+        assert_eq!(meta["ok"], true);
+        assert_eq!(meta["themes"].as_array().unwrap().len(), 12);
+        assert!(meta["templates"].as_array().unwrap().len() >= 15);
+
+        let src = TEMPLATES[0].source;
+        let render_req = json!({
+            "op": "render",
+            "source": src,
+            "auto_fix": true,
+            "lint_overlay": true,
+        })
+        .to_string();
+        let rendered: serde_json::Value =
+            serde_json::from_str(&dispatch_json(&render_req)).unwrap();
+        assert_eq!(rendered["ok"], true);
+        assert!(
+            rendered["artboards"][0]["svg"]
+                .as_str()
+                .unwrap()
+                .starts_with("<svg ")
+        );
+
+        let mmd_req = json!({
+            "op": "import_mermaid",
+            "mermaid": "flowchart LR\nA[Web] --> B[WASM]",
+            "theme": "obsidian"
+        })
+        .to_string();
+        let mmd: serde_json::Value = serde_json::from_str(&dispatch_json(&mmd_req)).unwrap();
+        assert_eq!(mmd["ok"], true);
+        assert!(mmd["kdr"].as_str().unwrap().contains("connect #a -> #b"));
+
+        let tsx_req = json!({ "op": "export_tsx", "source": src }).to_string();
+        let tsx: serde_json::Value = serde_json::from_str(&dispatch_json(&tsx_req)).unwrap();
+        assert_eq!(tsx["ok"], true);
+        assert!(tsx["tsx"].as_str().unwrap().contains("export function"));
+
+        let css_req = json!({ "op": "export_css_tokens", "source": src }).to_string();
+        let css: serde_json::Value = serde_json::from_str(&dispatch_json(&css_req)).unwrap();
+        assert_eq!(css["ok"], true);
+        assert!(css["css"].as_str().unwrap().contains("@theme"));
+    }
+}

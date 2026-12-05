@@ -9,7 +9,11 @@
 </p>
 
 <p align="center">
-  <a href="README.md">English</a> · <strong>简体中文</strong> · <a href="docs/dsl-reference.md">DSL 语法手册</a> · <a href="docs/lint-rules.md">12 项视觉检查规则</a> · <a href="docs/mcp-guide.md">MCP 接入指南</a> · <a href="docs/benchmarks.md">性能基准</a>
+  <a href="https://sinfinal.github.io/kadro/"><img src="https://img.shields.io/badge/▶_在线体验-纯_Rust_WASM_演练场-6366f1?style=for-the-badge" alt="打开在线 WASM 演练场" /></a>
+</p>
+
+<p align="center">
+  <a href="README.md">English</a> · <strong>简体中文</strong> · <a href="https://sinfinal.github.io/kadro/">在线 WASM 演练场</a> · <a href="docs/dsl-reference.md">DSL 语法手册</a> · <a href="docs/lint-rules.md">12 项视觉检查规则</a> · <a href="docs/mcp-guide.md">MCP 接入指南</a> · <a href="docs/benchmarks.md">性能基准</a>
 </p>
 
 ---

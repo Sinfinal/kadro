@@ -1,0 +1,20 @@
+[package]
+name = "kadro-wasm"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Zero-glue pure-Rust WebAssembly engine for Kadro — runs Flexbox/Grid layout, TTF text metrics, 12 visual-lint rules, 8 vector charts, QR codes, Mermaid import, and TSX/token export natively in the browser."
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+kadro-core.workspace = true
+kadro-dsl.workspace = true
+kadro-layout.workspace = true
+kadro-lint.workspace = true
+kadro-render = { path = "../kadro-render", default-features = false }
+kadro-export.workspace = true
+serde.workspace = true
+serde_json.workspace = true

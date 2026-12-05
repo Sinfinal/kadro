@@ -1,0 +1,708 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Kadro Playground — Pure-Rust Headless Figma & Visual-Lint Engine (WASM)</title>
+<meta name="description" content="Try Kadro directly in your browser via pure-Rust WebAssembly: Flexbox & CSS Grid, 12 themes, 8 vector charts, QR codes, Mermaid ERD/State import, and 12 deterministic WCAG/visual-lint rules." />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg: #080a10;
+    --panel: #101420;
+    --panel2: #161c2e;
+    --border: #232d45;
+    --border-hi: #3a4a70;
+    --text: #e2e8f0;
+    --muted: #94a3b8;
+    --dim: #64748b;
+    --accent: #6366f1;
+    --accent-hi: #818cf8;
+    --ok: #10b981;
+    --warn: #f59e0b;
+    --err: #f43f5e;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'IBM Plex Sans', system-ui, -apple-system, sans-serif;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  header {
+    height: 54px;
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+    padding: 0 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-shrink: 0;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    white-space: nowrap;
+  }
+  .logo {
+    width: 26px;
+    height: 26px;
+    border-radius: 7px;
+    background: linear-gradient(135deg, #6366f1, #38bdf8);
+    display: grid;
+    place-items: center;
+    font-weight: 800;
+    font-size: 14px;
+    color: #fff;
+    box-shadow: 0 0 18px rgba(99, 102, 241, 0.45);
+  }
+  .brand-name { font-weight: 700; font-size: 15px; letter-spacing: -0.01em; }
+  .pill {
+    background: rgba(99, 102, 241, 0.16);
+    color: #a5b4fc;
+    border: 1px solid rgba(99, 102, 241, 0.35);
+    border-radius: 999px;
+    padding: 2px 9px;
+    font-size: 11px;
+    font-weight: 600;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .pill.ok { background: rgba(16, 185, 129, 0.14); color: #6ee7b7; border-color: rgba(16, 185, 129, 0.35); }
+  .pill.err { background: rgba(244, 63, 94, 0.14); color: #fda4af; border-color: rgba(244, 63, 94, 0.35); }
+  .controls {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+  select, button, a.btn {
+    background: var(--panel2);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 5px 10px;
+    font-size: 12px;
+    font-family: inherit;
+    cursor: pointer;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    transition: border-color 120ms, background 120ms;
+  }
+  button:hover, select:hover, a.btn:hover { border-color: var(--border-hi); }
+  button.on { background: rgba(99, 102, 241, 0.24); border-color: var(--accent); color: #c7d2fe; }
+  button.primary { background: var(--accent); border-color: var(--accent-hi); color: #fff; font-weight: 600; }
+  button.primary:hover { background: #5558e6; }
+  a.gh { background: #1e2538; border-color: #36415c; color: #f8fafc; font-weight: 600; }
+
+  .workspace {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 440px 1fr 300px;
+    min-height: 0;
+  }
+  @media (max-width: 1100px) {
+    .workspace { grid-template-columns: 360px 1fr; }
+    .right-pane { display: none !important; }
+  }
+  @media (max-width: 780px) {
+    .workspace { grid-template-columns: 1fr; grid-template-rows: 42% 58%; }
+  }
+
+  .editor-pane {
+    display: flex;
+    flex-direction: column;
+    border-right: 1px solid var(--border);
+    background: #0b0e18;
+    min-height: 0;
+  }
+  .pane-hdr {
+    height: 36px;
+    padding: 0 12px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 11px;
+    color: var(--muted);
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    flex-shrink: 0;
+  }
+  textarea {
+    flex: 1;
+    width: 100%;
+    background: #0b0e18;
+    color: #e2e8f0;
+    border: 0;
+    outline: 0;
+    padding: 14px;
+    font-family: 'JetBrains Mono', Consolas, monospace;
+    font-size: 12.5px;
+    line-height: 1.58;
+    resize: none;
+    tab-size: 2;
+  }
+  .canvas-pane {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    position: relative;
+  }
+  .artboard-tabs {
+    height: 36px;
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+    padding: 0 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+  .stage-wrap {
+    flex: 1;
+    overflow: hidden;
+    display: grid;
+    place-items: center;
+    padding: 28px;
+    background-image: radial-gradient(#232d45 1px, transparent 1px);
+    background-size: 20px 20px;
+    cursor: grab;
+    position: relative;
+  }
+  .stage-wrap.panning { cursor: grabbing; }
+  #stage {
+    transform-origin: center center;
+    transition: transform 60ms ease;
+    box-shadow: 0 28px 80px rgba(0, 0, 0, 0.65);
+    border-radius: 6px;
+    overflow: hidden;
+  }
+  .loader {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    background: rgba(8, 10, 16, 0.88);
+    backdrop-filter: blur(4px);
+    z-index: 10;
+  }
+  .spinner {
+    width: 34px;
+    height: 34px;
+    border: 3px solid var(--border);
+    border-top-color: var(--accent-hi);
+    border-radius: 50%;
+    animation: spin 0.75s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .right-pane {
+    border-left: 1px solid var(--border);
+    background: var(--panel);
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    overflow: auto;
+  }
+  .section { padding: 12px; border-bottom: 1px solid var(--border); }
+  .sec-title { font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); font-weight: 700; margin-bottom: 8px; }
+  .issue {
+    padding: 8px 9px;
+    border-radius: 7px;
+    margin-top: 7px;
+    font-size: 11.5px;
+    line-height: 1.45;
+    border: 1px solid var(--border);
+    background: var(--panel2);
+  }
+  .issue.error { border-color: rgba(244, 63, 94, 0.5); }
+  .issue.warning { border-color: rgba(245, 158, 11, 0.5); }
+  .status-ok { color: var(--ok); font-weight: 600; font-size: 12.5px; }
+  .status-err { color: var(--err); font-weight: 600; font-size: 12.5px; }
+  .kv { display: flex; justify-content: space-between; align-items: center; font-size: 12px; margin-top: 6px; color: var(--muted); }
+  .kv strong { color: var(--text); font-family: 'JetBrains Mono', monospace; font-size: 11.5px; }
+  .swatch { display: inline-block; width: 11px; height: 11px; border-radius: 3px; border: 1px solid rgba(255,255,255,0.25); vertical-align: middle; margin-right: 5px; }
+  .toast {
+    position: fixed;
+    bottom: 18px;
+    right: 18px;
+    background: #1e293b;
+    color: #f8fafc;
+    border: 1px solid var(--accent);
+    padding: 8px 14px;
+    border-radius: 9px;
+    font-size: 12.5px;
+    font-weight: 500;
+    box-shadow: 0 14px 40px rgba(0, 0, 0, 0.55);
+    opacity: 0;
+    transform: translateY(8px);
+    transition: opacity 150ms, transform 150ms;
+    pointer-events: none;
+    z-index: 99;
+  }
+  .toast.show { opacity: 1; transform: translateY(0); }
+
+  dialog {
+    margin: auto;
+    background: var(--panel);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 18px;
+    width: 600px;
+    max-width: 94vw;
+  }
+  dialog::backdrop { background: rgba(0, 0, 0, 0.68); }
+  .icon-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    max-height: 290px;
+    overflow: auto;
+    margin-top: 10px;
+  }
+  .icon-chip {
+    background: var(--panel2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 6px 8px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11.5px;
+    color: var(--text);
+    cursor: pointer;
+    text-align: left;
+  }
+  .icon-chip:hover { border-color: var(--accent-hi); color: #c7d2fe; }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <div class="logo">K</div>
+    <span class="brand-name">Kadro Playground</span>
+    <span class="pill" id="latency">WASM</span>
+    <span class="pill" id="ratioPill">—</span>
+    <span class="pill" id="lintBadge">Loading…</span>
+  </div>
+  <div class="controls">
+    <select id="tplSel" onchange="loadTemplate(this.value)"><option value="">Templates…</option></select>
+    <select id="themeSel" onchange="scheduleRender()"><option value="auto">Theme: Source</option></select>
+    <button onclick="openMermaid()">Import Mermaid</button>
+    <button onclick="openIcons()">Icons</button>
+    <button id="btnFix" onclick="toggle('auto_fix','btnFix')">Auto-Fix</button>
+    <button id="btnBounds" onclick="toggle('debug_bounds','btnBounds')">Bounds</button>
+    <button id="btnLint" onclick="toggle('lint_overlay','btnLint')">Lint</button>
+    <button onclick="shareLink()">Share</button>
+    <button onclick="downloadSvg()">SVG</button>
+    <button class="primary" onclick="downloadPng2x()">PNG 2×</button>
+    <button onclick="copyExport('export_tsx','tsx','React + Tailwind TSX')">TSX</button>
+    <button onclick="copyExport('export_css_tokens','css','CSS / Tailwind v4 tokens')">CSS</button>
+    <a class="btn gh" href="https://github.com/Sinfinal/kadro" target="_blank" rel="noopener">★ GitHub</a>
+  </div>
+</header>
+
+<div class="workspace">
+  <div class="editor-pane">
+    <div class="pane-hdr">
+      <span>Kadro DSL (.kdr)</span>
+      <span style="color:#6ee7b7;">100% Client-Side Rust WASM</span>
+    </div>
+    <textarea id="editor" spellcheck="false"></textarea>
+  </div>
+
+  <div class="canvas-pane">
+    <div class="artboard-tabs">
+      <div id="tabs" style="display:flex;gap:6px;overflow:auto;"></div>
+      <div style="display:flex;gap:5px;align-items:center;flex-shrink:0;">
+        <span style="font-size:11px;color:#64748b;margin-right:4px;">Ctrl+Scroll zoom · Drag pan</span>
+        <button onclick="setZoom(zoom-0.1)">−</button>
+        <span id="zoomLbl" style="font-size:11.5px;color:#94a3b8;min-width:38px;text-align:center;">72%</span>
+        <button onclick="setZoom(zoom+0.1)">+</button>
+        <button onclick="fitZoom()">Fit</button>
+      </div>
+    </div>
+    <div class="stage-wrap" id="stageWrap">
+      <div class="loader" id="loader">
+        <div class="spinner"></div>
+        <div style="font-size:13px;color:#cbd5e1;font-weight:600;">Initializing Pure-Rust Kadro WASM Engine…</div>
+        <div style="font-size:11.5px;color:#64748b;">Taffy Flexbox/Grid · Embedded OFL Font Metrics · 12 Visual-Lint Rules</div>
+      </div>
+      <div id="stage"></div>
+    </div>
+  </div>
+
+  <div class="right-pane">
+    <div class="pane-hdr"><span>Visual Lint & Node Inspector</span></div>
+    <div class="section" id="lintPanel"><span class="status-ok">Loading engine…</span></div>
+    <div class="section" id="nodePanel">
+      <div class="sec-title">Node Inspector</div>
+      <div style="font-size:12px;color:#94a3b8;line-height:1.5;">Click any element on the canvas to inspect solved geometry, WCAG 2.1 contrast ratio, and highlight its exact `.kdr` line.</div>
+    </div>
+    <div class="section">
+      <div class="sec-title">Run Locally & MCP Server</div>
+      <div style="background:#0b0e18;border:1px solid var(--border);border-radius:8px;padding:10px;font-family:'JetBrains Mono',monospace;font-size:11px;color:#a5b4fc;line-height:1.6;">
+        cargo install --git https://github.com/Sinfinal/kadro kadro-cli<br/>
+        kadro init roadmap -o plan.kdr<br/>
+        kadro render plan.kdr --fix --png out.png<br/>
+        kadro mcp
+      </div>
+    </div>
+  </div>
+</div>
+
+<dialog id="mmdDialog">
+  <div style="font-weight:700;font-size:14px;margin-bottom:8px;">Import Mermaid Diagram (flowchart / sequence / erDiagram / stateDiagram-v2)</div>
+  <textarea id="mmdInput" style="height:220px;border:1px solid var(--border);border-radius:8px;" placeholder="erDiagram&#10;  USER { uuid id PK&#10;    string email }&#10;  ORDER { uuid id PK&#10;    uuid user_id FK }&#10;  USER ||--o{ ORDER : places"></textarea>
+  <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px;">
+    <button onclick="document.getElementById('mmdDialog').close()">Cancel</button>
+    <button class="primary" onclick="importMermaid()">Convert to .kdr</button>
+  </div>
+</dialog>
+
+<dialog id="iconDialog">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+    <strong style="font-size:14px;">Built-in Vector Icons (<span id="iconCount">159</span>)</strong>
+    <button onclick="document.getElementById('iconDialog').close()">Close</button>
+  </div>
+  <input id="iconSearch" type="text" placeholder="Filter icons (e.g. shield, chart, cloud, database)…" oninput="filterIcons()" style="width:100%;background:#0b0e18;color:var(--text);border:1px solid var(--border);border-radius:7px;padding:8px 10px;font-size:12.5px;outline:none;" />
+  <div class="icon-grid" id="iconGrid"></div>
+</dialog>
+
+<div class="toast" id="toast"></div>
+
+<script>
+let wasm = null;
+const enc = new TextEncoder();
+const dec = new TextDecoder();
+
+function wasmCall(obj) {
+  if (!wasm) return { ok: false, error: 'WASM engine not loaded yet' };
+  const bytes = enc.encode(JSON.stringify(obj));
+  const ptr = wasm.kadro_alloc(bytes.length);
+  new Uint8Array(wasm.memory.buffer, ptr, bytes.length).set(bytes);
+  const outLen = wasm.kadro_call(ptr, bytes.length);
+  wasm.kadro_dealloc(ptr, bytes.length);
+  const resPtr = wasm.kadro_result_ptr();
+  const out = dec.decode(new Uint8Array(wasm.memory.buffer, resPtr, outLen));
+  return JSON.parse(out);
+}
+
+const state = { auto_fix: true, debug_bounds: false, lint_overlay: false, artboard_index: 0 };
+let templates = [], allIcons = [], lastRender = null, zoom = 0.72, panX = 0, panY = 0, timer = null;
+const ed = document.getElementById('editor');
+const stage = document.getElementById('stage');
+const wrap = document.getElementById('stageWrap');
+document.getElementById('btnFix').classList.add('on');
+
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(el._t);
+  el._t = setTimeout(() => el.classList.remove('show'), 2200);
+}
+
+function applyTransform() {
+  stage.style.transform = `translate(${panX}px, ${panY}px) scale(${zoom})`;
+  document.getElementById('zoomLbl').textContent = Math.round(zoom * 100) + '%';
+}
+function toggle(key, btnId) {
+  state[key] = !state[key];
+  document.getElementById(btnId).classList.toggle('on', state[key]);
+  renderNow();
+}
+function setZoom(z) { zoom = Math.max(0.2, Math.min(3.0, z)); applyTransform(); }
+function fitZoom() {
+  panX = 0; panY = 0;
+  if (!lastRender || !lastRender.artboards[state.artboard_index]) return;
+  const ab = lastRender.artboards[state.artboard_index];
+  const z = Math.min((wrap.clientWidth - 64) / ab.width, (wrap.clientHeight - 64) / ab.height, 1.0);
+  setZoom(z);
+}
+wrap.addEventListener('wheel', e => {
+  if (e.ctrlKey || e.metaKey) {
+    e.preventDefault();
+    setZoom(zoom + (e.deltaY < 0 ? 0.08 : -0.08));
+  }
+}, { passive: false });
+let dragging = false, sx = 0, sy = 0;
+wrap.addEventListener('mousedown', e => {
+  if (e.target.closest('[data-id]') && !e.shiftKey) return;
+  dragging = true; sx = e.clientX - panX; sy = e.clientY - panY;
+  wrap.classList.add('panning');
+});
+window.addEventListener('mousemove', e => {
+  if (!dragging) return;
+  panX = e.clientX - sx; panY = e.clientY - sy; applyTransform();
+});
+window.addEventListener('mouseup', () => { dragging = false; wrap.classList.remove('panning'); });
+
+function scheduleRender() { clearTimeout(timer); timer = setTimeout(renderNow, 90); }
+ed.addEventListener('input', scheduleRender);
+
+function renderNow() {
+  if (!wasm) return;
+  const t0 = performance.now();
+  const data = wasmCall({
+    op: 'render',
+    source: ed.value,
+    theme: document.getElementById('themeSel').value,
+    auto_fix: state.auto_fix,
+    debug_bounds: state.debug_bounds,
+    lint_overlay: state.lint_overlay,
+  });
+  const ms = (performance.now() - t0).toFixed(1);
+  if (!data.ok) {
+    const b = document.getElementById('lintBadge');
+    b.className = 'pill err';
+    b.textContent = 'Parse Error';
+    document.getElementById('lintPanel').innerHTML = `<div class="issue error"><strong>Error</strong><br>${escHtml(data.error)}</div>`;
+    return;
+  }
+  lastRender = data;
+  document.getElementById('latency').textContent = `${ms} ms WASM`;
+  document.getElementById('ratioPill').textContent = `${data.dsl_bytes}B → ${data.svg_bytes}B (${data.compression_ratio}×)`;
+  const l = data.lint;
+  const badge = document.getElementById('lintBadge');
+  badge.className = l.errors === 0 ? 'pill ok' : 'pill err';
+  badge.textContent = l.errors === 0 ? `✓ 0 err / ${l.warnings} warn` : `✗ ${l.errors} err / ${l.warnings} warn`;
+  if (state.artboard_index >= data.artboards.length) state.artboard_index = 0;
+  showArtboard(state.artboard_index);
+  renderLintPanel(l);
+}
+
+function showArtboard(i) {
+  state.artboard_index = i;
+  if (!lastRender || !lastRender.artboards[i]) return;
+  const ab = lastRender.artboards[i];
+  stage.innerHTML = ab.svg;
+  document.getElementById('tabs').innerHTML = lastRender.artboards.map((a, idx) =>
+    `<button class="${idx === i ? 'on' : ''}" onclick="showArtboard(${idx})">${escHtml(a.name)} (${a.width}×${a.height})</button>`
+  ).join('');
+  document.querySelectorAll('#stage [data-id]').forEach(el => {
+    el.style.cursor = 'pointer';
+    el.addEventListener('click', e => {
+      e.stopPropagation();
+      inspectNode(el.getAttribute('data-id'));
+    });
+  });
+}
+
+function jumpToLine(lineNo) {
+  if (!lineNo || lineNo < 1) return;
+  const lines = ed.value.split('\n');
+  let pos = 0;
+  for (let i = 0; i < Math.min(lineNo - 1, lines.length); i++) pos += lines[i].length + 1;
+  const end = pos + (lines[lineNo - 1] ? lines[lineNo - 1].length : 0);
+  ed.focus();
+  ed.setSelectionRange(pos, end);
+  ed.scrollTop = Math.max(0, (lineNo - 8) * 19.8);
+}
+
+function inspectNode(id) {
+  if (!lastRender) return;
+  const ab = lastRender.inspect.artboards[state.artboard_index];
+  const node = ab && ab.nodes.find(n => n.id === id);
+  if (!node) return;
+  if (node.line) jumpToLine(node.line);
+  const wcag = node.contrast_ratio
+    ? `<div class="kv"><span>WCAG Contrast</span><strong style="color:${node.contrast_ratio >= 4.5 ? '#6ee7b7' : '#fda4af'}">${node.contrast_ratio}:1 ${node.contrast_ratio >= 7 ? '(AAA)' : node.contrast_ratio >= 4.5 ? '(AA)' : '(Low)'}</strong></div>`
+    : '';
+  document.getElementById('nodePanel').innerHTML = `
+    <div class="sec-title">Node Inspector</div>
+    <div style="font-weight:700;font-size:13px;margin-bottom:6px;">#${escHtml(node.id)} <span style="color:#818cf8;">(${escHtml(node.kind)})</span></div>
+    ${node.line ? `<div class="kv"><span>Source Line</span><strong>Line ${node.line}</strong></div>` : ''}
+    <div class="kv"><span>Position</span><strong>${node.rect.x.toFixed(1)}, ${node.rect.y.toFixed(1)}</strong></div>
+    <div class="kv"><span>Dimensions</span><strong>${node.rect.w.toFixed(1)} × ${node.rect.h.toFixed(1)}</strong></div>
+    <div class="kv"><span>Effective BG</span><strong><span class="swatch" style="background:${node.effective_bg}"></span>${node.effective_bg}</strong></div>
+    ${wcag}
+  `;
+}
+
+function renderLintPanel(l) {
+  let html = '<div class="sec-title">Visual Lint (12 Rules)</div>';
+  html += l.errors === 0
+    ? `<div class="status-ok">✓ Passed all visual checks (${l.warnings} warn, ${l.infos} info)</div>`
+    : `<div class="status-err">✗ ${l.errors} error(s), ${l.warnings} warning(s)</div>`;
+  if (l.fixes_applied && l.fixes_applied.length) {
+    html += `<div style="margin-top:6px;font-size:11.5px;color:#6ee7b7;">Auto-repaired ${l.fixes_applied.length} issue(s)</div>`;
+  }
+  for (const iss of l.issues) {
+    html += `<div class="issue ${iss.severity}"><strong>${escHtml(iss.rule)}</strong> <code>#${escHtml(iss.node_id)}</code><br>${escHtml(iss.message)}<div style="color:#94a3b8;margin-top:3px;">→ ${escHtml(iss.suggestion)}</div></div>`;
+  }
+  document.getElementById('lintPanel').innerHTML = html;
+}
+
+function loadTemplate(id) {
+  const t = templates.find(x => x.id === id);
+  if (t) { ed.value = t.source; renderNow(); fitZoom(); }
+}
+
+function openMermaid() { document.getElementById('mmdDialog').showModal(); }
+function importMermaid() {
+  const mmd = document.getElementById('mmdInput').value;
+  const th = document.getElementById('themeSel').value;
+  const res = wasmCall({ op: 'import_mermaid', mermaid: mmd, theme: th === 'auto' ? 'obsidian' : th });
+  if (!res.ok) { toast('Mermaid error: ' + res.error); return; }
+  ed.value = res.kdr;
+  document.getElementById('mmdDialog').close();
+  renderNow();
+  fitZoom();
+  toast('Imported Mermaid diagram into Kadro DSL!');
+}
+
+function openIcons() {
+  if (!allIcons.length) {
+    const res = wasmCall({ op: 'catalog_icons', query: '' });
+    if (res.ok) allIcons = res.icons;
+  }
+  document.getElementById('iconCount').textContent = allIcons.length;
+  filterIcons();
+  document.getElementById('iconDialog').showModal();
+}
+function filterIcons() {
+  const q = document.getElementById('iconSearch').value.trim().toLowerCase();
+  const list = allIcons.filter(i => !q || i.name.includes(q) || i.category.includes(q));
+  document.getElementById('iconGrid').innerHTML = list.map(i =>
+    `<button class="icon-chip" onclick="pickIcon('${i.name}')">${i.name}<div style="font-size:10px;color:#64748b;">${i.category}</div></button>`
+  ).join('');
+}
+function pickIcon(name) {
+  navigator.clipboard.writeText(`icon="${name}"`).catch(() => {});
+  toast(`Copied icon="${name}"`);
+}
+
+function downloadSvg() {
+  if (!lastRender) return;
+  const ab = lastRender.artboards[state.artboard_index];
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([ab.svg], { type: 'image/svg+xml' }));
+  a.download = `${ab.id}.svg`;
+  a.click();
+  toast(`Downloaded ${ab.id}.svg`);
+}
+
+function downloadPng2x() {
+  if (!lastRender) return;
+  const ab = lastRender.artboards[state.artboard_index];
+  const scale = 2;
+  const img = new Image();
+  const blob = new Blob([ab.svg], { type: 'image/svg+xml;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  img.onload = () => {
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(ab.width * scale);
+    canvas.height = Math.round(ab.height * scale);
+    const ctx = canvas.getContext('2d');
+    ctx.scale(scale, scale);
+    ctx.drawImage(img, 0, 0);
+    URL.revokeObjectURL(url);
+    canvas.toBlob(pngBlob => {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(pngBlob);
+      a.download = `${ab.id}-2x.png`;
+      a.click();
+      toast(`Downloaded ${ab.id}-2x.png (${canvas.width}×${canvas.height})`);
+    }, 'image/png');
+  };
+  img.src = url;
+}
+
+function copyExport(op, field, label) {
+  const res = wasmCall({
+    op,
+    source: ed.value,
+    theme: document.getElementById('themeSel').value,
+    auto_fix: state.auto_fix,
+    artboard_index: state.artboard_index,
+  });
+  if (!res.ok) { toast(res.error); return; }
+  navigator.clipboard.writeText(res[field]).then(() => toast(`Copied ${label} to clipboard!`));
+}
+
+function shareLink() {
+  const payload = JSON.stringify({ s: ed.value, t: document.getElementById('themeSel').value });
+  const b64 = btoa(unescape(encodeURIComponent(payload))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  const url = `${location.origin}${location.pathname}#kdr=${b64}`;
+  history.replaceState(null, '', `#kdr=${b64}`);
+  navigator.clipboard.writeText(url).then(() => toast('Copied shareable Playground URL!'));
+}
+
+function tryLoadFromHash() {
+  const h = location.hash;
+  if (!h.startsWith('#kdr=')) return false;
+  try {
+    const b64 = h.slice(5).replace(/-/g, '+').replace(/_/g, '/');
+    const obj = JSON.parse(decodeURIComponent(escape(atob(b64))));
+    if (obj.s) ed.value = obj.s;
+    if (obj.t) document.getElementById('themeSel').value = obj.t;
+    return true;
+  } catch { return false; }
+}
+
+function escHtml(s) {
+  return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+async function boot() {
+  try {
+    let instance;
+    try {
+      const res = await WebAssembly.instantiateStreaming(fetch('./kadro_wasm.wasm'), {});
+      instance = res.instance;
+    } catch {
+      const resp = await fetch('./kadro_wasm.wasm');
+      const buf = await resp.arrayBuffer();
+      const res = await WebAssembly.instantiate(buf, {});
+      instance = res.instance;
+    }
+    wasm = instance.exports;
+    const meta = wasmCall({ op: 'meta' });
+    templates = meta.templates || [];
+    const tplSel = document.getElementById('tplSel');
+    for (const t of templates) {
+      const o = document.createElement('option');
+      o.value = t.id;
+      o.textContent = `${t.id} (${t.size})`;
+      tplSel.appendChild(o);
+    }
+    const thSel = document.getElementById('themeSel');
+    for (const th of (meta.themes || [])) {
+      const o = document.createElement('option');
+      o.value = th.name;
+      o.textContent = `Theme: ${th.name}`;
+      thSel.appendChild(o);
+    }
+    if (!tryLoadFromHash()) {
+      const hero = templates.find(t => t.id === 'roadmap') || templates[0];
+      if (hero) {
+        ed.value = hero.source;
+        tplSel.value = hero.id;
+      }
+    }
+    document.getElementById('loader').style.display = 'none';
+    renderNow();
+    fitZoom();
+  } catch (err) {
+    document.getElementById('loader').innerHTML = `<div class="status-err">Failed to load kadro_wasm.wasm: ${escHtml(err)}</div>`;
+  }
+}
+boot();
+</script>
+</body>
+</html>

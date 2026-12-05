@@ -2,6 +2,13 @@
 
 All notable changes to **Kadro** will be documented in this file.
 
+## [1.2.0] - 2026-12-06
+
+### Added
+- **Pure-Rust WebAssembly Engine (`crates/kadro-wasm`)**: Compiles Kadro's DSL parser, Taffy Flexbox/Grid solver, embedded OFL font metrics, 12 visual-lint rules + auto-fixer, SVG/chart/QR/timeline/tree renderer, Mermaid importer, and React TSX / CSS / W3C token exporters into a standalone zero-glue `wasm32-unknown-unknown` binary with zero `wasm-bindgen` or server dependencies.
+- **Zero-Install Live Interactive Web Playground (`web/index.html` → GitHub Pages)**: Instant client-side Rust WASM rendering in the browser with all 15 templates, 12 themes, 159 searchable vector icons, Auto-Fix/Bounds/Lint overlays, click-to-jump-to-DSL-line node inspector, Mermaid importer modal, URL `#kdr=` sharing, client-side Retina 2× PNG download, SVG/TSX/CSS-token export, and automatic deployment via `.github/workflows/pages.yml`.
+- **WASM CI Verification**: Added `wasm32-unknown-unknown` build and Node.js WebAssembly end-to-end execution verification to `.github/workflows/ci.yml`.
+
 ## [1.1.0] - 2026-12-06
 
 ### Added

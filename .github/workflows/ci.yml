@@ -36,3 +36,36 @@ jobs:
           ./target/release/kadro --version
           ./target/release/kadro catalog templates
           ./target/release/kadro bench --iterations 3
+
+  wasm-check:
+    name: Build & Verify WASM (wasm32-unknown-unknown)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - uses: Swatinem/rust-cache@v2
+      - name: Build kadro-wasm
+        run: cargo build --release -p kadro-wasm --target wasm32-unknown-unknown
+      - name: Verify WASM exports & render in Node.js
+        run: |
+          node -e "
+          const fs = require('fs');
+          const bytes = fs.readFileSync('target/wasm32-unknown-unknown/release/kadro_wasm.wasm');
+          WebAssembly.instantiate(bytes, {}).then(({ instance }) => {
+            const { memory, kadro_alloc, kadro_dealloc, kadro_call, kadro_result_ptr } = instance.exports;
+            function call(obj) {
+              const enc = new TextEncoder().encode(JSON.stringify(obj));
+              const p = kadro_alloc(enc.length);
+              new Uint8Array(memory.buffer, p, enc.length).set(enc);
+              const len = kadro_call(p, enc.length);
+              kadro_dealloc(p, enc.length);
+              return JSON.parse(new TextDecoder().decode(new Uint8Array(memory.buffer, kadro_result_ptr(), len)));
+            }
+            const meta = call({ op: 'meta' });
+            const r = call({ op: 'render', source: meta.templates[0].source, auto_fix: true });
+            if (!meta.ok || !r.ok || r.lint.errors !== 0) process.exit(1);
+            console.log('WASM CI verified:', meta.version, 'svg_bytes=', r.svg_bytes);
+          });
+          "
