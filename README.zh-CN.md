@@ -85,28 +85,39 @@ AI 编程助手（Claude Code、Codex、OpenCode、Cursor、Antigravity、Gemini
 ## 30 秒快速上手
 
 ```bash
-# 从源码编译安装（需要 Rust 1.85+）
+# 方式一：一行命令免 Rust 安装预编译二进制（自动校验 SHA256）
+curl -fsSL https://raw.githubusercontent.com/Sinfinal/kadro/main/scripts/install.sh | sh
+# Windows PowerShell:
+# irm https://raw.githubusercontent.com/Sinfinal/kadro/main/scripts/install.ps1 | iex
+
+# 方式二：从源码编译安装（需要 Rust 1.85+）
 git clone https://github.com/Sinfinal/kadro.git
 cd kadro
 cargo install --path crates/kadro-cli --locked
 
-# 1. 从 15 套内置模板快速初始化，导出 SVG / Retina PNG / 矢量 PDF / React TSX / CSS & Tailwind v4 Tokens
-kadro init roadmap --out plan.kdr
-kadro render plan.kdr --fix --strict --svg plan.svg --png plan.png --pdf plan.pdf --tsx Plan.tsx --css-tokens tokens.css
+# 1. 从 17 套内置模板快速初始化，导出 SVG / Retina PNG / 矢量 PDF / 演示模式 HTML / React TSX / CSS & Tailwind v4 Tokens
+kadro init kanban-sprint --out sprint.kdr
+kadro render sprint.kdr --fix --strict --svg sprint.svg --png sprint.png --pdf sprint.pdf --html deck.html --tsx Sprint.tsx --css-tokens tokens.css
 
 # 2. 零 DSL 一键生成 OpenGraph / 发布宣传卡（支持 KPI 指标与矢量二维码）
-kadro og --title "Kadro v1.1" --subtitle "纯 Rust 无头矢量设计与视觉质检引擎" --stat "Layout=1.7ms" --qr "https://github.com/Sinfinal/kadro" --png og.png
+kadro og --title "Kadro v1.5" --subtitle "纯 Rust 无头矢量设计与视觉质检引擎" --stat "Layout=1.7ms" --qr "https://sinfinal.github.io/kadro/" --png og.png
 
-# 3. 将已有 Mermaid（flowchart / sequenceDiagram / erDiagram / stateDiagram-v2）一键升级为高颜值主题架构图
+# 3. 扫描并自动渲染嵌入 Markdown 文档中的 ```kadro 代码块（幂等更新）
+kadro md docs/architecture.md --out-dir docs/assets/ --png --fix --strict --write
+
+# 4. 将已有 Mermaid（flowchart / sequenceDiagram / erDiagram / stateDiagram-v2）一键升级为高颜值主题架构图
 kadro import examples/mermaid-erd.mmd --from mermaid --theme obsidian --out erd.kdr
 kadro render examples/mermaid-state.mmd --fix --png state.png
 
-# 4. 启动内置本地 Live Studio 2.0（热重载 + 点击跳转 DSL 行 + 内置 SSIM 可视化 Diff + Mermaid 导入）
-kadro serve plan.kdr --port 7744
+# 5. 启动内置本地 Live Studio 2.0 或无头热监听（kadro watch）
+kadro serve sprint.kdr --port 7744
+kadro watch docs/diagrams/ --out-dir docs/assets/ --svg --png --fix
 
-# 4. 运行本机真实性能基准
+# 6. 运行本机真实性能基准
 kadro bench --iterations 15
 ```
+
+> 仓库内置 **VS Code / Cursor / Windsurf / Antigravity 语法高亮与代码片段插件**（[`editors/vscode-kadro/`](editors/vscode-kadro/README.md)）与可复用 **GitHub Action**（`uses: Sinfinal/kadro@v1.5.0`）。
 
 ---
 

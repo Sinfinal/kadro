@@ -1,0 +1,43 @@
+{
+  "name": "kadro-dsl",
+  "displayName": "Kadro DSL (.kdr)",
+  "description": "Syntax highlighting, bracket matching, and rich snippets for Kadro (.kdr) declarative vector design files.",
+  "version": "1.5.0",
+  "publisher": "sinfinal",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Sinfinal/kadro"
+  },
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Programming Languages",
+    "Snippets",
+    "Visualization"
+  ],
+  "contributes": {
+    "languages": [
+      {
+        "id": "kadro",
+        "aliases": ["Kadro", "kadro", "kdr"],
+        "extensions": [".kdr"],
+        "configuration": "./language-configuration.json"
+      }
+    ],
+    "grammars": [
+      {
+        "language": "kadro",
+        "scopeName": "source.kadro",
+        "path": "./syntaxes/kadro.tmLanguage.json"
+      }
+    ],
+    "snippets": [
+      {
+        "language": "kadro",
+        "path": "./snippets/kadro.json"
+      }
+    ]
+  }
+}

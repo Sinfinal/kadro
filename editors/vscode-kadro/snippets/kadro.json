@@ -1,0 +1,127 @@
+{
+  "Artboard Scaffold": {
+    "prefix": "artboard",
+    "body": [
+      "theme \"${1|obsidian,linear,vercel,paper,blueprint,nord,catppuccin,solarized,terminal,editorial,glass,sketch|}\"",
+      "",
+      "artboard \"${2:Title}\" size=${3:1280x720} pad=42 gap=20 backdrop=${4|dots,grid,blueprint,radial_glow,paper,none|} {",
+      "  $0",
+      "}"
+    ],
+    "description": "Create a themed Kadro artboard"
+  },
+  "Card": {
+    "prefix": "card",
+    "body": [
+      "card #${1:id} pad=18 gap=8 grow=1 border=${2:#818cf8} accent_bar=${2:#818cf8} shadow=md {",
+      "  text \"${3:Card Title}\" size=17 weight=700",
+      "  text \"${4:Description}\" size=13 color=\\$muted",
+      "}"
+    ],
+    "description": "Styled Kadro card with accent bar"
+  },
+  "Responsive Grid": {
+    "prefix": "grid",
+    "body": [
+      "grid cols=${1:3} gap=16 grow=1 {",
+      "  $0",
+      "}"
+    ],
+    "description": "Responsive CSS Grid container"
+  },
+  "Vector Chart": {
+    "prefix": "chart",
+    "body": [
+      "chart type=${1|bar,hbar,line,area,donut,spark,radar,heatmap|} title=\"${2:Metric}\" labels=[${3:\"Q1\", \"Q2\", \"Q3\", \"Q4\"}] values=[${4:42, 68, 84, 96}] unit=\"${5:ms}\""
+    ],
+    "description": "Pure-vector chart (8 types)"
+  },
+  "KPI Stat Card": {
+    "prefix": "stat",
+    "body": [
+      "stat label=\"${1:Latency}\" value=\"${2:1.7 ms}\" delta=\"${3:-74x}\" trend=[${4:131, 48, 14, 1.7}] color=${5:#34d399} shadow=sm"
+    ],
+    "description": "KPI metric card with delta pill and sparkline"
+  },
+  "Callout Box": {
+    "prefix": "callout",
+    "body": [
+      "callout type=${1|tip,info,warning,danger,note|} title=\"${2:Note}\" text=\"${3:Details here.}\""
+    ],
+    "description": "Left-accent alert box"
+  },
+  "Horizontal Timeline": {
+    "prefix": "timeline",
+    "body": [
+      "timeline dir=${1|horizontal,vertical|} items=[",
+      "  { date: \"v1.0\", title: \"${2:Foundation}\", desc: \"${3:Core engine}\", status: \"done\" },",
+      "  { date: \"v1.1\", title: \"${4:Expansion}\", desc: \"${5:New widgets}\", status: \"active\" },",
+      "  { date: \"v1.2\", title: \"${6:Next}\", desc: \"${7:Planned milestone}\", status: \"planned\" },",
+      "]"
+    ],
+    "description": "Product release timeline"
+  },
+  "Repository File Tree": {
+    "prefix": "tree",
+    "body": [
+      "tree title=\"${1:project/}\" items=[",
+      "  \"src/\",",
+      "  \"  main.rs   # Entry point\",",
+      "  \"Cargo.toml  # Manifest\",",
+      "]"
+    ],
+    "description": "Developer directory tree card"
+  },
+  "Kanban Board": {
+    "prefix": "kanban",
+    "body": [
+      "kanban grow=1 columns=[",
+      "  { title: \"Todo\", color: #94a3b8, cards: [{ title: \"${1:Task A}\", tag: \"Core\", meta: \"2 pts\" }] },",
+      "  { title: \"In Progress\", color: #818cf8, cards: [{ title: \"${2:Task B}\", tag: \"CLI\", meta: \"3 pts\" }] },",
+      "  { title: \"Done\", color: #34d399, cards: [{ title: \"${3:Task C}\", tag: \"v1.5\", meta: \"OK\" }] },",
+      "]"
+    ],
+    "description": "Multi-column Kanban sprint board"
+  },
+  "Numbered Stepper": {
+    "prefix": "steps",
+    "body": [
+      "steps dir=${1|horizontal,vertical|} active=${2:2} items=[",
+      "  { title: \"${3:Install}\", desc: \"${4:Single binary}\" },",
+      "  { title: \"${5:Author}\", desc: \"${6:Write .kdr DSL}\" },",
+      "  { title: \"${7:Ship}\", desc: \"${8:Export SVG/PNG/PDF}\" },",
+      "]"
+    ],
+    "description": "Numbered process stepper"
+  },
+  "Pull Quote": {
+    "prefix": "quote",
+    "body": [
+      "quote \"${1:Kadro cut our docs diagram CI time by 94%.}\" author=\"${2:Alex Rivera}\" role=\"${3:Staff Engineer}\" avatar=\"${4:AR}\" color=#818cf8"
+    ],
+    "description": "Editorial testimonial quote card"
+  },
+  "Vector QR Code": {
+    "prefix": "qr",
+    "body": [
+      "qr \"${1:https://github.com/Sinfinal/kadro}\" size=${2:96} label=\"${3:Scan to open}\""
+    ],
+    "description": "Pure-Rust vector QR code"
+  },
+  "Smart Connector": {
+    "prefix": "connect",
+    "body": [
+      "connect #${1:from} -> #${2:to} label=\"${3:HTTPS}\" style=${4|orthogonal,curved,straight,elbow,sketch|} color=${5:#818cf8}"
+    ],
+    "description": "Obstacle-avoiding diagram connector"
+  },
+  "Reusable Component": {
+    "prefix": "component",
+    "body": [
+      "component ${1:pill}(\\$label, \\$color = #818cf8) {",
+      "  badge \\$label color=\\$color",
+      "}"
+    ],
+    "description": "Parameterized reusable component"
+  }
+}

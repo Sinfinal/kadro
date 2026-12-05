@@ -189,9 +189,12 @@ kadro serve plan.kdr --port 7744
 ```
 Opens a zero-dependency local web studio with live `.kdr` editing, file hot-reload, all 12 themes, template switcher, Ctrl+scroll zoom & drag-pan, click-to-jump-to-DSL-line inspector, built-in **Visual Diff (SSIM heatmap vs pinned baseline)**, Mermaid importer modal, and one-click SVG/PNG/PDF/TSX/CSS-token exports.
 
-### 5. Live Watch Mode, Reusable GitHub Action & Visual Regression Gates
+### 5. Markdown Auto-Embedder (`kadro md`), Watch Mode, GitHub Action & Editor Support
 
 ```bash
+# Render & idempotently embed all ```kadro / ```kdr fenced blocks directly inside Markdown docs
+kadro md docs/architecture.md --out-dir docs/assets/ --png --fix --strict --write
+
 # Watch a file or directory and re-render on save
 kadro watch docs/diagrams/ --out-dir docs/assets/ --svg --png --fix
 
@@ -202,10 +205,11 @@ kadro batch examples/ --out-dir dist/ --svg --png --fix --strict
 kadro diff baseline.png candidate.png --out diff-heatmap.png --threshold 0.995
 ```
 
-Or drop the official reusable **GitHub Action** directly into `.github/workflows/diagrams.yml`:
+- **VS Code / Cursor / Windsurf / Antigravity Syntax Extension**: Ready-to-install TextMate grammar + 14 `.kdr` snippets in [`editors/vscode-kadro/`](editors/vscode-kadro/README.md).
+- **Reusable GitHub Action**: Drop directly into `.github/workflows/diagrams.yml`:
 
 ```yaml
-- uses: Sinfinal/kadro@v1.4.0
+- uses: Sinfinal/kadro@v1.5.0
   with:
     input: docs/diagrams/
     out-dir: docs/assets/

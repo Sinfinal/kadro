@@ -302,5 +302,32 @@ fn cli_strict_lint_failure_diff_threshold_failure_and_batch() {
     let html_txt = std::fs::read_to_string(watch_out.join("scene1.html")).unwrap();
     assert!(html_txt.contains("Kadro Presenter") && html_txt.contains("toggleGrid"));
 
+    // 5. `kadro md --write --strict` extracts fenced ```kadro blocks, renders SVG, and embeds idempotently
+    let md_path = dir.join("GUIDE.md");
+    let md_assets = dir.join("diagrams");
+    std::fs::write(
+        &md_path,
+        "# Guide\n\n```kadro id=flow\ntheme \"obsidian\"\nartboard \"Flow\" 600x240 pad=24 {\n  text \"Markdown Embedded!\" size=24 weight=700\n}\n```\n",
+    )
+    .unwrap();
+    let md_st = kadro_bin()
+        .args([
+            "md",
+            md_path.to_str().unwrap(),
+            "--out-dir",
+            md_assets.to_str().unwrap(),
+            "--svg",
+            "--fix",
+            "--strict",
+            "--write",
+        ])
+        .status()
+        .unwrap();
+    assert!(md_st.success());
+    assert!(md_assets.join("flow.svg").exists());
+    let updated_md = std::fs::read_to_string(&md_path).unwrap();
+    assert!(updated_md.contains("<!-- kadro:start id=flow -->"));
+    assert!(updated_md.contains("![flow](diagrams/flow.svg)"));
+
     let _ = std::fs::remove_dir_all(&dir);
 }

@@ -2,6 +2,12 @@
 
 All notable changes to **Kadro** will be documented in this file.
 
+## [1.5.0] - 2026-12-06
+
+### Added
+- **Markdown Fenced Diagram Auto-Embedder (`kadro md`)**: Scans any Markdown file for ```` ```kadro ```` / ```` ```kdr ```` fenced blocks (with `id=...` and `theme=...` metadata), renders verified SVG/PNG assets, enforces `--strict` visual lint, and idempotently inserts or updates `<!-- kadro:start id=... -->` image embeds when `--write` is enabled.
+- **VS Code / Cursor / Windsurf / Antigravity Extension (`editors/vscode-kadro/`)**: Complete TextMate syntax highlighting grammar (`syntaxes/kadro.tmLanguage.json`), bracket/comment configuration, and 14 `.kdr` productivity snippets (`snippets/kadro.json`).
+
 ## [1.4.0] - 2026-12-06
 
 ### Added

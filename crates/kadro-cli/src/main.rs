@@ -1,3 +1,5 @@
+mod md;
+
 use clap::{Parser, Subcommand};
 use kadro_core::*;
 use kadro_dsl::{KADRO_DSL_SPEC, KADRO_GBNF, mermaid_to_kdr, parse_auto};
@@ -265,6 +267,29 @@ enum Commands {
         /// Run one watch pass and exit (useful for CI/scripts).
         #[arg(long)]
         once: bool,
+    },
+    /// Extract, render, visual-lint, and optionally embed ```kadro / ```kdr fenced blocks inside a Markdown file.
+    Md {
+        /// Markdown file containing ```kadro or ```kdr fenced blocks.
+        input: PathBuf,
+        /// Directory where rendered diagram SVG/PNGs are written.
+        #[arg(short, long, default_value = "assets/diagrams")]
+        out_dir: PathBuf,
+        #[arg(long)]
+        svg: bool,
+        #[arg(long)]
+        png: bool,
+        #[arg(long, default_value_t = 2.0)]
+        scale: f32,
+        #[arg(long)]
+        fix: bool,
+        #[arg(long)]
+        strict: bool,
+        /// Idempotently insert or update `<!-- kadro:start ... -->` image links below each code fence.
+        #[arg(long)]
+        write: bool,
+        #[arg(long)]
+        theme: Option<String>,
     },
 }
 
@@ -692,6 +717,27 @@ fn run(cli: Cli) -> Result<ExitCode> {
             theme.as_deref(),
             interval,
             once,
+        ),
+        Commands::Md {
+            input,
+            out_dir,
+            svg,
+            png,
+            scale,
+            fix,
+            strict,
+            write,
+            theme,
+        } => md::run_markdown(
+            &input,
+            &out_dir,
+            svg,
+            png,
+            scale,
+            fix,
+            strict,
+            write,
+            theme.as_deref(),
         ),
     }
 }
