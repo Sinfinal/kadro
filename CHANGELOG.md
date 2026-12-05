@@ -2,6 +2,18 @@
 
 All notable changes to **Kadro** will be documented in this file.
 
+## [2.0.0] - 2026-12-06
+
+### Added
+- **Custom Brand Kits & Theme Inheritance (`theme "obsidian" { ... }` & `--brand brand.json`)**:
+  - Override any theme token inline in `.kdr` (`accent`, `accent_alt`, `canvas_bg`, `surface`, `border`, `text_primary`, `text_muted`, `success`, `warning`, `danger`, `code_bg`, `radius`, `dark`) or share a reusable Brand Kit / W3C Design Tokens JSON file across CI via `--brand brand.json`.
+  - Brand overrides automatically derive harmonious `accent_alt` / `surface_alt` / `border_strong` tones and propagate through `$accent` DSL tokens, charts, badges, 12 lint rules, CSS/Tailwind v4 `@theme` exports, and W3C Design Tokens JSON.
+- **16 New DevOps, SRE, Brand & AI Vector Icons (175 Built-In Vector Icons Total)**: Added `trophy`, `megaphone`, `kanban`, `repeat`, `cloud-upload`, `cloud-download`, `file-json`, `binary`, `circuit`, `scale`, `milestone`, `siren`, `heart-pulse`, `qr-code`, `folder-tree`, and `swatch`.
+- **Playground 2.0 Live Brand Accent Picker, `A11y` Interactive Mode & Markdown Fence Copy (`web/index.html`, `crates/kadro-wasm`)**:
+  - Live client-side color swatch picker re-skins any template in 2 ms WASM (`brand_accent` request field).
+  - Toggleable `A11y` interactive SVG preview/export (`interactive: true`) + 1-click **Copy Markdown Fence** (` ```kadro `) inside the Export menu.
+- **Schema & Grammar Sync**: Added `theme_overrides` to `schema/kadro-scene.schema.json` and optional theme override block to `grammar/kadro.gbnf`.
+
 ## [1.9.0] - 2026-12-06
 
 ### Added

@@ -22,4 +22,4 @@ pub use error::{KadroError, Result, Span};
 pub use icons::{ICONS, IconDef, find_icon, suggest_icons};
 pub use scene::*;
 pub use templates::{TEMPLATES, TemplateDef, find_template};
-pub use theme::Theme;
+pub use theme::{Theme, ThemeOverrides};

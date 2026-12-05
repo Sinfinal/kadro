@@ -1,0 +1,8 @@
+{
+  "base": "obsidian",
+  "accent": "#f97316",
+  "accent_alt": "#fb923c",
+  "surface": "#171311",
+  "border": "#382820",
+  "radius": 16
+}

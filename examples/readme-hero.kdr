@@ -31,7 +31,7 @@ artboard "Kadro Hero" size=1400x630 bg=linear(135, #070910, #11162a, #171333) pa
     }
     row gap=10 align=center {
       badge "20 Templates" fill=#161c2e border=#2b3550 color=#cbd5e1 icon="layout"
-      badge "159 Icons" fill=#161c2e border=#2b3550 color=#cbd5e1 icon="grid"
+      badge "175 Icons" fill=#161c2e border=#2b3550 color=#cbd5e1 icon="grid"
       badge "WASM Live" fill=alpha(#38bdf8, 0.16) border=alpha(#38bdf8, 0.4) color=#7dd3fc icon="globe"
       badge "5-Tool MCP" fill=alpha(#10b981, 0.16) border=alpha(#10b981, 0.4) color=#6ee7b7 icon="plug"
     }

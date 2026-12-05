@@ -12,7 +12,7 @@ stmt        ::= theme-stmt
               | connect-stmt
               | node-stmt
 
-theme-stmt  ::= "theme" ws expr nl
+theme-stmt  ::= "theme" ws expr (ws block)? nl
 var-stmt    ::= var ws "=" ws expr nl
 comp-stmt   ::= "component" ws ident ("(" ws param-list? ws ")")? ws block
 param-list  ::= param (ws "," ws param)*

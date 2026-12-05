@@ -466,5 +466,28 @@ fn cli_strict_lint_failure_diff_threshold_failure_and_batch() {
         inter_svg.contains(r#"role="img""#) && inter_svg.contains("<title>Badge: Live</title>")
     );
 
+    // 11. `--brand brand.json` custom Brand Kit override + CSS token propagation
+    let brand_json = dir.join("brand.json");
+    let brand_css = dir.join("brand.css");
+    std::fs::write(
+        &brand_json,
+        r##"{"base":"obsidian","accent":"#f97316","radius":18}"##,
+    )
+    .unwrap();
+    let brand_st = kadro_bin()
+        .args([
+            "render",
+            messy.to_str().unwrap(),
+            "--brand",
+            brand_json.to_str().unwrap(),
+            "--css-tokens",
+            brand_css.to_str().unwrap(),
+        ])
+        .status()
+        .unwrap();
+    assert!(brand_st.success());
+    let bcss = std::fs::read_to_string(&brand_css).unwrap();
+    assert!(bcss.contains("--kadro-accent: #f97316;") && bcss.contains("--kadro-radius: 18px;"));
+
     let _ = std::fs::remove_dir_all(&dir);
 }

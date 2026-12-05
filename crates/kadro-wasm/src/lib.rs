@@ -41,11 +41,15 @@ enum WasmRequest {
         #[serde(default)]
         theme: Option<String>,
         #[serde(default)]
+        brand_accent: Option<String>,
+        #[serde(default)]
         auto_fix: bool,
         #[serde(default)]
         debug_bounds: bool,
         #[serde(default)]
         lint_overlay: bool,
+        #[serde(default)]
+        interactive: bool,
     },
     Format {
         source: String,
@@ -109,6 +113,7 @@ fn default_theme() -> String {
 fn eval_doc(
     source: &str,
     theme: Option<&str>,
+    brand_accent: Option<&str>,
     auto_fix: bool,
 ) -> Result<(
     Document,
@@ -121,6 +126,12 @@ fn eval_doc(
         && th != "auto"
     {
         doc.theme = th.to_string();
+    }
+    if let Some(hex) = brand_accent
+        && !hex.trim().is_empty()
+        && let Some(c) = Color::parse(hex)
+    {
+        doc.theme_overrides.accent = Some(c);
     }
     let (layout, lint) = if auto_fix {
         lint_and_fix(&mut doc, 4)?
@@ -186,49 +197,53 @@ pub fn dispatch_json(req_json: &str) -> String {
         WasmRequest::Render {
             source,
             theme,
+            brand_accent,
             auto_fix,
             debug_bounds,
             lint_overlay,
-        } => eval_doc(&source, theme.as_deref(), auto_fix).map(|(_, layout, lint)| {
-            let opts = SvgOptions {
-                debug_bounds,
-                lint_overlay: if lint_overlay {
-                    lint.issues.clone()
-                } else {
-                    Vec::new()
-                },
-                interactive: false,
-            };
-            let mut total_svg_bytes = 0usize;
-            let artboards: Vec<_> = layout
-                .artboards
-                .iter()
-                .map(|ab| {
-                    let svg = render_artboard_svg(ab, &opts);
-                    total_svg_bytes += svg.len();
-                    json!({
-                        "id": ab.id,
-                        "name": ab.name,
-                        "width": ab.width,
-                        "height": ab.height,
-                        "svg_bytes": svg.len(),
-                        "svg": svg,
+            interactive,
+        } => eval_doc(&source, theme.as_deref(), brand_accent.as_deref(), auto_fix).map(
+            |(_, layout, lint)| {
+                let opts = SvgOptions {
+                    debug_bounds,
+                    lint_overlay: if lint_overlay {
+                        lint.issues.clone()
+                    } else {
+                        Vec::new()
+                    },
+                    interactive,
+                };
+                let mut total_svg_bytes = 0usize;
+                let artboards: Vec<_> = layout
+                    .artboards
+                    .iter()
+                    .map(|ab| {
+                        let svg = render_artboard_svg(ab, &opts);
+                        total_svg_bytes += svg.len();
+                        json!({
+                            "id": ab.id,
+                            "name": ab.name,
+                            "width": ab.width,
+                            "height": ab.height,
+                            "svg_bytes": svg.len(),
+                            "svg": svg,
+                        })
                     })
+                    .collect();
+                let inspect = build_inspect_report(&layout);
+                let dsl_bytes = source.len().max(1);
+                let ratio = ((total_svg_bytes as f64 / dsl_bytes as f64) * 10.0).round() / 10.0;
+                json!({
+                    "ok": true,
+                    "dsl_bytes": source.len(),
+                    "svg_bytes": total_svg_bytes,
+                    "compression_ratio": ratio,
+                    "artboards": artboards,
+                    "lint": lint,
+                    "inspect": inspect,
                 })
-                .collect();
-            let inspect = build_inspect_report(&layout);
-            let dsl_bytes = source.len().max(1);
-            let ratio = ((total_svg_bytes as f64 / dsl_bytes as f64) * 10.0).round() / 10.0;
-            json!({
-                "ok": true,
-                "dsl_bytes": source.len(),
-                "svg_bytes": total_svg_bytes,
-                "compression_ratio": ratio,
-                "artboards": artboards,
-                "lint": lint,
-                "inspect": inspect,
-            })
-        }),
+            },
+        ),
         WasmRequest::Format { source } => {
             format_kdr(&source).map(|kdr| json!({ "ok": true, "kdr": kdr }))
         }
@@ -245,11 +260,12 @@ pub fn dispatch_json(req_json: &str) -> String {
             auto_fix,
             artboard_index,
         } => {
-            let (_, layout_a, _) = match eval_doc(&before_source, theme.as_deref(), auto_fix) {
+            let (_, layout_a, _) = match eval_doc(&before_source, theme.as_deref(), None, auto_fix)
+            {
                 Ok(v) => v,
                 Err(e) => return json!({ "ok": false, "error": e.to_string() }).to_string(),
             };
-            let (_, layout_b, _) = match eval_doc(&after_source, theme.as_deref(), auto_fix) {
+            let (_, layout_b, _) = match eval_doc(&after_source, theme.as_deref(), None, auto_fix) {
                 Ok(v) => v,
                 Err(e) => return json!({ "ok": false, "error": e.to_string() }).to_string(),
             };
@@ -274,7 +290,7 @@ pub fn dispatch_json(req_json: &str) -> String {
             theme,
             auto_fix,
             artboard_index,
-        } => eval_doc(&source, theme.as_deref(), auto_fix).and_then(|(_, layout, _)| {
+        } => eval_doc(&source, theme.as_deref(), None, auto_fix).and_then(|(_, layout, _)| {
             let ab = layout
                 .artboards
                 .get(artboard_index)
@@ -286,7 +302,7 @@ pub fn dispatch_json(req_json: &str) -> String {
             source,
             theme,
             auto_fix,
-        } => eval_doc(&source, theme.as_deref(), auto_fix).map(|(_, layout, _)| {
+        } => eval_doc(&source, theme.as_deref(), None, auto_fix).map(|(_, layout, _)| {
             let html = export_standalone_html(&layout, &SvgOptions::default());
             json!({ "ok": true, "html": html })
         }),
@@ -294,13 +310,13 @@ pub fn dispatch_json(req_json: &str) -> String {
             source,
             theme,
             auto_fix,
-        } => eval_doc(&source, theme.as_deref(), auto_fix)
+        } => eval_doc(&source, theme.as_deref(), None, auto_fix)
             .map(|(doc, _, _)| json!({ "ok": true, "css": export_css_tokens(&doc) })),
         WasmRequest::ExportW3cTokens {
             source,
             theme,
             auto_fix,
-        } => eval_doc(&source, theme.as_deref(), auto_fix)
+        } => eval_doc(&source, theme.as_deref(), None, auto_fix)
             .map(|(doc, _, _)| json!({ "ok": true, "tokens": export_w3c_tokens(&doc) })),
     };
 
@@ -441,5 +457,19 @@ mod tests {
         let html: serde_json::Value = serde_json::from_str(&dispatch_json(&html_req)).unwrap();
         assert_eq!(html["ok"], true);
         assert!(html["html"].as_str().unwrap().contains("Kadro Presenter"));
+
+        let brand_req = json!({
+            "op": "render",
+            "source": "theme \"obsidian\"\nartboard \"B\" 600x240 { badge \"Hi\" }",
+            "brand_accent": "#f97316",
+            "interactive": true,
+            "auto_fix": true
+        })
+        .to_string();
+        let brand: serde_json::Value = serde_json::from_str(&dispatch_json(&brand_req)).unwrap();
+        assert_eq!(brand["ok"], true);
+        let bsvg = brand["artboards"][0]["svg"].as_str().unwrap();
+        assert!(bsvg.contains(r#"role="img""#) && bsvg.contains("<title>Badge: Hi</title>"));
+        assert!(meta["icons_count"].as_u64().unwrap() >= 175);
     }
 }

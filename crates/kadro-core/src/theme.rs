@@ -1,6 +1,181 @@
 use crate::color::Color;
+use crate::error::{KadroError, Result};
 use crate::scene::{BackdropStyle, Paint};
 use serde::{Deserialize, Serialize};
+
+/// Optional per-document or `--brand` theme token overrides (Custom Brand Kits).
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+pub struct ThemeOverrides {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub dark: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub canvas_bg: Option<Color>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub canvas_bg_alt: Option<Color>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub surface: Option<Color>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub surface_alt: Option<Color>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub border: Option<Color>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub text_primary: Option<Color>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub text_secondary: Option<Color>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub text_muted: Option<Color>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub accent: Option<Color>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub accent_alt: Option<Color>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub success: Option<Color>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub warning: Option<Color>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub danger: Option<Color>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub code_bg: Option<Color>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub radius: Option<f32>,
+}
+
+impl ThemeOverrides {
+    pub fn is_empty(&self) -> bool {
+        *self == Self::default()
+    }
+
+    /// Overlay any non-`None` fields from `other` onto `self`.
+    pub fn merge(&mut self, other: &Self) {
+        if other.dark.is_some() {
+            self.dark = other.dark;
+        }
+        if other.canvas_bg.is_some() {
+            self.canvas_bg = other.canvas_bg;
+        }
+        if other.canvas_bg_alt.is_some() {
+            self.canvas_bg_alt = other.canvas_bg_alt;
+        }
+        if other.surface.is_some() {
+            self.surface = other.surface;
+        }
+        if other.surface_alt.is_some() {
+            self.surface_alt = other.surface_alt;
+        }
+        if other.border.is_some() {
+            self.border = other.border;
+        }
+        if other.text_primary.is_some() {
+            self.text_primary = other.text_primary;
+        }
+        if other.text_secondary.is_some() {
+            self.text_secondary = other.text_secondary;
+        }
+        if other.text_muted.is_some() {
+            self.text_muted = other.text_muted;
+        }
+        if other.accent.is_some() {
+            self.accent = other.accent;
+        }
+        if other.accent_alt.is_some() {
+            self.accent_alt = other.accent_alt;
+        }
+        if other.success.is_some() {
+            self.success = other.success;
+        }
+        if other.warning.is_some() {
+            self.warning = other.warning;
+        }
+        if other.danger.is_some() {
+            self.danger = other.danger;
+        }
+        if other.code_bg.is_some() {
+            self.code_bg = other.code_bg;
+        }
+        if other.radius.is_some() {
+            self.radius = other.radius;
+        }
+    }
+
+    /// Parse a Brand Kit JSON file (`{"base":"obsidian","accent":"#f97316","radius":16,...}`)
+    /// or a Kadro W3C Design Tokens JSON file into `(optional_base_theme, ThemeOverrides)`.
+    pub fn from_json_str(raw: &str) -> Result<(Option<String>, Self)> {
+        let val: serde_json::Value = serde_json::from_str(raw)?;
+        let obj = val
+            .as_object()
+            .ok_or_else(|| KadroError::Other("Brand kit JSON must be a JSON object".into()))?;
+
+        let mut base = obj
+            .get("base")
+            .or_else(|| obj.get("theme"))
+            .and_then(|v| v.as_str())
+            .map(ToString::to_string);
+
+        let mut ov = Self::default();
+        let read_col = |m: &serde_json::Map<String, serde_json::Value>, keys: &[&str]| {
+            for k in keys {
+                if let Some(v) = m.get(*k) {
+                    let s = v
+                        .as_str()
+                        .or_else(|| v.get("$value").and_then(|x| x.as_str()));
+                    if let Some(hex) = s
+                        && let Some(c) = Color::parse(hex)
+                    {
+                        return Some(c);
+                    }
+                }
+            }
+            None
+        };
+
+        // Support nested W3C DTCG format (`theme.color.*`, `theme.name.$value`)
+        let col_map = obj
+            .get("theme")
+            .and_then(|t| {
+                if base.is_none() {
+                    base = t
+                        .get("name")
+                        .and_then(|n| n.get("$value"))
+                        .and_then(|v| v.as_str())
+                        .map(ToString::to_string);
+                }
+                t.get("color").and_then(|c| c.as_object())
+            })
+            .unwrap_or(obj);
+
+        ov.canvas_bg = read_col(col_map, &["canvas_bg", "canvas", "bg", "background"]);
+        ov.canvas_bg_alt = read_col(col_map, &["canvas_bg_alt", "bg_alt"]);
+        ov.surface = read_col(col_map, &["surface", "card"]);
+        ov.surface_alt = read_col(col_map, &["surface_alt", "surfaceAlt"]);
+        ov.border = read_col(col_map, &["border"]);
+        ov.text_primary = read_col(col_map, &["text_primary", "textPrimary", "text", "fg"]);
+        ov.text_secondary = read_col(col_map, &["text_secondary", "textSecondary"]);
+        ov.text_muted = read_col(col_map, &["text_muted", "textMuted", "muted"]);
+        ov.accent = read_col(col_map, &["accent", "primary"]);
+        ov.accent_alt = read_col(col_map, &["accent_alt", "accentAlt", "secondary"]);
+        ov.success = read_col(col_map, &["success"]);
+        ov.warning = read_col(col_map, &["warning"]);
+        ov.danger = read_col(col_map, &["danger", "error"]);
+        ov.code_bg = read_col(col_map, &["code_bg", "codeBg"]);
+        if let Some(d) = obj.get("dark").and_then(|v| v.as_bool()) {
+            ov.dark = Some(d);
+        }
+        if let Some(r) = obj.get("radius").and_then(|v| v.as_f64()) {
+            ov.radius = Some(r as f32);
+        } else if let Some(rs) = obj
+            .get("theme")
+            .and_then(|t| t.get("radius"))
+            .and_then(|r| r.get("default"))
+            .and_then(|d| d.get("$value"))
+            .and_then(|v| v.as_str())
+            && let Ok(parsed) = rs.trim().trim_end_matches("px").parse::<f32>()
+        {
+            ov.radius = Some(parsed);
+        }
+
+        Ok((base, ov))
+    }
+}
 
 /// Complete cohesive design theme (colors, surfaces, typography defaults, chart palette, backdrop).
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -67,6 +242,91 @@ impl Theme {
 
     pub fn all() -> Vec<Self> {
         Self::all_names().iter().map(|n| Self::by_name(n)).collect()
+    }
+
+    /// Return a new `Theme` with custom Brand Kit `ThemeOverrides` seamlessly applied.
+    pub fn with_overrides(&self, ov: &ThemeOverrides) -> Self {
+        if ov.is_empty() {
+            return self.clone();
+        }
+        let mut t = self.clone();
+        if let Some(d) = ov.dark {
+            t.dark = d;
+        }
+        if let Some(c) = ov.canvas_bg {
+            t.canvas_bg = c;
+            if ov.canvas_bg_alt.is_none() {
+                t.canvas_bg_alt = if t.dark {
+                    c.lighten(0.03)
+                } else {
+                    c.darken(0.02)
+                };
+            }
+        }
+        if let Some(c) = ov.canvas_bg_alt {
+            t.canvas_bg_alt = c;
+        }
+        if let Some(c) = ov.surface {
+            t.surface = c;
+            if ov.surface_alt.is_none() {
+                t.surface_alt = if t.dark {
+                    c.lighten(0.04)
+                } else {
+                    c.darken(0.03)
+                };
+            }
+        }
+        if let Some(c) = ov.surface_alt {
+            t.surface_alt = c;
+        }
+        if let Some(c) = ov.border {
+            t.border = c;
+            t.border_strong = if t.dark {
+                c.lighten(0.10)
+            } else {
+                c.darken(0.10)
+            };
+        }
+        if let Some(c) = ov.text_primary {
+            t.text_primary = c;
+        }
+        if let Some(c) = ov.text_secondary {
+            t.text_secondary = c;
+        }
+        if let Some(c) = ov.text_muted {
+            t.text_muted = c;
+        }
+        if let Some(c) = ov.accent {
+            t.accent = c;
+            t.chart_palette[0] = c;
+            if ov.accent_alt.is_none() {
+                t.accent_alt = if t.dark {
+                    c.lighten(0.10)
+                } else {
+                    c.darken(0.08)
+                };
+            }
+        }
+        if let Some(c) = ov.accent_alt {
+            t.accent_alt = c;
+            t.chart_palette[1] = c;
+        }
+        if let Some(c) = ov.success {
+            t.success = c;
+        }
+        if let Some(c) = ov.warning {
+            t.warning = c;
+        }
+        if let Some(c) = ov.danger {
+            t.danger = c;
+        }
+        if let Some(c) = ov.code_bg {
+            t.code_bg = c;
+        }
+        if let Some(r) = ov.radius {
+            t.default_radius = r.clamp(0.0, 32.0);
+        }
+        t
     }
 
     pub fn default_canvas_paint(&self) -> Paint {

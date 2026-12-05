@@ -24,6 +24,24 @@
       ],
       "default": "obsidian"
     },
+    "theme_overrides": {
+      "type": "object",
+      "description": "Custom Brand Kit theme token overrides (accent, surface, canvas_bg, border, radius, etc.).",
+      "properties": {
+        "dark": { "type": "boolean" },
+        "canvas_bg": { "type": "string" },
+        "surface": { "type": "string" },
+        "border": { "type": "string" },
+        "text_primary": { "type": "string" },
+        "text_muted": { "type": "string" },
+        "accent": { "type": "string" },
+        "accent_alt": { "type": "string" },
+        "success": { "type": "string" },
+        "warning": { "type": "string" },
+        "danger": { "type": "string" },
+        "radius": { "type": "number" }
+      }
+    },
     "tokens": {
       "type": "object",
       "additionalProperties": { "type": "string" }

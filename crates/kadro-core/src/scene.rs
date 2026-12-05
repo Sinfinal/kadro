@@ -1,5 +1,6 @@
 use crate::color::Color;
 use crate::error::Span;
+use crate::theme::{Theme, ThemeOverrides};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
@@ -7,6 +8,8 @@ use std::collections::BTreeMap;
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Document {
     pub theme: String,
+    #[serde(default, skip_serializing_if = "ThemeOverrides::is_empty")]
+    pub theme_overrides: ThemeOverrides,
     #[serde(default)]
     pub tokens: BTreeMap<String, String>,
     pub artboards: Vec<Artboard>,
@@ -16,9 +19,17 @@ impl Default for Document {
     fn default() -> Self {
         Self {
             theme: "obsidian".to_string(),
+            theme_overrides: ThemeOverrides::default(),
             tokens: BTreeMap::new(),
             artboards: Vec::new(),
         }
+    }
+}
+
+impl Document {
+    /// Resolve the document's active `Theme`, applying any custom Brand Kit `theme_overrides`.
+    pub fn resolved_theme(&self) -> Theme {
+        Theme::by_name(&self.theme).with_overrides(&self.theme_overrides)
     }
 }
 

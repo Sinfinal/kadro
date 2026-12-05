@@ -37,8 +37,8 @@ fn charts_sanitize_nan_inf_empty_and_negative_values_with_zero_nan_in_svg() {
         ));
         let doc = Document {
             theme: "obsidian".into(),
-            tokens: Default::default(),
             artboards: vec![ab],
+            ..Document::default()
         };
         let layout = solve_document(&doc).unwrap();
         let svg = render_artboard_svg(&layout.artboards[0], &SvgOptions::default());

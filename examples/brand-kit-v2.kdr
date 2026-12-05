@@ -1,0 +1,63 @@
+// Kadro v2.0 Brand Kit Showcase — custom theme overrides + new v2.0 icons
+theme "obsidian" {
+  accent = #f97316
+  accent_alt = #fb923c
+  canvas_bg = #0c0a09
+  surface = #171311
+  border = #36271f
+  radius = 16
+}
+
+artboard "Kadro v2.0 — Custom Brand Kits" size=1280x720 pad=44 gap=20 backdrop=dots {
+  row justify=between align=center {
+    col gap=6 {
+      badge "KADRO v2.0 • BRAND KITS & INTERACTIVE SVG" icon="swatch" color=#fdba74
+      text "One Base Theme. Infinite Brand Identities." size=34 weight=700
+      text "Override accent, surface, border & corner radius inline or share a reusable --brand brand.json across CI" size=14.5 color=$muted
+    }
+    qr "https://sinfinal.github.io/kadro/" size=92 label="WASM Playground"
+  }
+
+  row gap=16 {
+    stat label="BUILT-IN ICONS" value="175" delta="+16 v2.0" trend=[125, 142, 159, 175] color=$accent icon="trophy" grow=1
+    stat label="STARTER TEMPLATES" value="20" delta="All 0 err" trend=[13, 15, 17, 20] color=#fbbf24 icon="milestone" grow=1
+    stat label="COLD START PNG" value="53 ms" delta="26x vs Chrome" trend=[1400, 121, 78, 53] color=#34d399 icon="heart-pulse" grow=1
+    stat label="WORKSPACE CRATES" value="10" delta="CLI + WASM" trend=[9, 9, 10, 10] color=#38bdf8 icon="binary" grow=1
+  }
+
+  row gap=18 grow=1 {
+    code lang="kdr" title="Inline Brand Kit Override (.kdr)" grow=1 line_numbers=true {
+      """
+theme "obsidian" {
+  accent     = #f97316   // Solar Orange brand accent
+  surface    = #171311   // Warm charcoal cards
+  border     = #36271f   // Subtle copper hairline
+  radius     = 16        // Rounded brand geometry
+}
+
+// Or apply a shared team file across all docs in CI:
+// $ kadro render arch.kdr --brand brand.json --interactive --svg out.svg
+      """
+    }
+    col gap=14 w=430 {
+      callout type=tip title="Automatic Token Propagation" text="Custom brand accents automatically flow into $accent, chart series, badges, CSS/Tailwind v4 @theme, and W3C Design Tokens JSON."
+      callout type=info title="Accessible Interactive SVG" text="Pass --interactive to emit W3C ARIA <title>/<desc> labels, pure-CSS hover focus, and native element tooltips with zero JavaScript."
+      card pad=14 gap=8 border=$accent {
+        row justify=between align=center {
+          text "v2.0 New Icon Pack" size=13 weight=700 color=#fdba74
+          badge "Zero Runtime Deps" icon="megaphone" color=#fdba74
+        }
+        row justify=between align=center {
+          icon "swatch" size=20 color=$accent
+          icon "trophy" size=20 color=#fbbf24
+          icon "heart-pulse" size=20 color=#34d399
+          icon "binary" size=20 color=#38bdf8
+          icon "siren" size=20 color=#fb7185
+          icon "folder-tree" size=20 color=#a78bfa
+          icon "cloud-upload" size=20 color=#7dd3fc
+          icon "qr-code" size=20 color=#e2e8f0
+        }
+      }
+    }
+  }
+}

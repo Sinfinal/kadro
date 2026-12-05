@@ -37,7 +37,7 @@ kadro doctor
 
 - **Cold-start PNG (first frame, embedded OFL fonts loaded):** **53.2 ms**
 - **Browser / Node.js WASM (`kadro-wasm`):** **17.37 ms** average warm parse + layout + lint + auto-fix + SVG across all 20 templates (`3.31 MiB` raw / `~1.2 MB` gzipped, zero JS glue, 0 lint errors across all 20 templates)
-- **Self-contained release binary footprint:** **8.53 MB** (includes 5 embedded static OFL fonts — `1,142 KB` of IBM Plex Sans Regular/SemiBold/Bold + JetBrains Mono Regular/Bold — plus 159 vector icons, 12 themes, 20 templates, QR generator, Taffy layout solver, `resvg`/`tiny-skia` rasterizer, `svg2pdf` vector PDF engine, stdio + HTTP MCP server, and Live Studio 2.0)
+- **Self-contained release binary footprint:** **8.6 MB** (includes 5 embedded static OFL fonts — `1,142 KB` of IBM Plex Sans Regular/SemiBold/Bold + JetBrains Mono Regular/Bold — plus 175 vector icons, 12 themes + Custom Brand Kits, 20 templates, QR generator, Taffy layout solver, `resvg`/`tiny-skia` rasterizer, `svg2pdf` vector PDF engine, stdio + HTTP MCP server, and Live Studio 2.0)
 - **MCP Tool Schema Budget:** **5 tools, < 950 estimated tokens total** (enforced by automated test in `crates/kadro-mcp/tests/mcp_tests.rs`).
 
 ---

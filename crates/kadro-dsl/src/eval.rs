@@ -154,6 +154,7 @@ pub fn evaluate(program: &Program) -> Result<Document> {
         id_counter: 0,
         call_depth: 0,
         theme_name: "obsidian".to_string(),
+        theme_overrides: ThemeOverrides::default(),
         tokens: std::collections::BTreeMap::new(),
     };
 
@@ -163,9 +164,37 @@ pub fn evaluate(program: &Program) -> Result<Document> {
 
     for stmt in &program.items {
         match stmt {
-            Stmt::Theme { name, .. } => {
+            Stmt::Theme {
+                name, overrides, ..
+            } => {
                 let v = ctx.eval_expr(name)?;
                 ctx.theme_name = v.as_string();
+                let mut ov = ThemeOverrides::default();
+                for (k, expr) in overrides {
+                    let val = ctx.eval_expr(expr)?;
+                    match k.trim().to_ascii_lowercase().as_str() {
+                        "dark" => ov.dark = val.as_bool(),
+                        "bg" | "canvas" | "canvas_bg" | "background" => {
+                            ov.canvas_bg = val.as_color();
+                        }
+                        "bg_alt" | "canvas_bg_alt" => ov.canvas_bg_alt = val.as_color(),
+                        "surface" | "card" => ov.surface = val.as_color(),
+                        "surface_alt" => ov.surface_alt = val.as_color(),
+                        "border" => ov.border = val.as_color(),
+                        "text" | "text_primary" | "fg" => ov.text_primary = val.as_color(),
+                        "text_secondary" => ov.text_secondary = val.as_color(),
+                        "muted" | "text_muted" => ov.text_muted = val.as_color(),
+                        "accent" | "primary" => ov.accent = val.as_color(),
+                        "accent_alt" | "secondary" => ov.accent_alt = val.as_color(),
+                        "success" => ov.success = val.as_color(),
+                        "warning" => ov.warning = val.as_color(),
+                        "danger" | "error" => ov.danger = val.as_color(),
+                        "code_bg" => ov.code_bg = val.as_color(),
+                        "radius" | "default_radius" => ov.radius = val.as_f32(),
+                        _ => {}
+                    }
+                }
+                ctx.theme_overrides.merge(&ov);
             }
             Stmt::VarAssign { name, value, .. } => {
                 let v = ctx.eval_expr(value)?;
@@ -209,6 +238,7 @@ pub fn evaluate(program: &Program) -> Result<Document> {
 
     Ok(Document {
         theme: ctx.theme_name,
+        theme_overrides: ctx.theme_overrides,
         tokens: ctx.tokens,
         artboards,
     })
@@ -220,10 +250,15 @@ struct EvalCtx {
     id_counter: usize,
     call_depth: usize,
     theme_name: String,
+    theme_overrides: ThemeOverrides,
     tokens: std::collections::BTreeMap<String, String>,
 }
 
 impl EvalCtx {
+    fn active_theme(&self) -> Theme {
+        Theme::by_name(&self.theme_name).with_overrides(&self.theme_overrides)
+    }
+
     fn next_id(&mut self, prefix: &str) -> String {
         self.id_counter += 1;
         format!("{prefix}_{}", self.id_counter)
@@ -242,7 +277,7 @@ impl EvalCtx {
             }
         }
         // Built-in theme color tokens via $accent, $surface, etc. when not explicitly shadowed
-        let th = Theme::by_name(&self.theme_name);
+        let th = self.active_theme();
         match name {
             "bg" | "canvas" => Some(Value::Color(th.canvas_bg)),
             "surface" => Some(Value::Color(th.surface)),
@@ -1523,7 +1558,7 @@ impl EvalCtx {
             && body.is_empty()
             && let Some(msg) = eval_props.get("text").or_else(|| eval_props.get("message"))
         {
-            let th = Theme::by_name(&self.theme_name);
+            let th = self.active_theme();
             let mut tnode = Node::new(
                 self.next_id("callout_text"),
                 NodeKind::Text {

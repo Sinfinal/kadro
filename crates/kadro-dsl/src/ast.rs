@@ -9,6 +9,7 @@ pub struct Program {
 pub enum Stmt {
     Theme {
         name: Expr,
+        overrides: Vec<(String, Expr)>,
         span: Span,
     },
     VarAssign {

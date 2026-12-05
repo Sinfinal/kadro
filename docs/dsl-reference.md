@@ -7,8 +7,11 @@ Kadro DSL is a compact, deterministic declarative language designed for **both h
 ## 1. Document Structure
 
 ```kdr
-// 1. Optional global theme
-theme "obsidian"
+// 1. Optional global theme (supports inline Brand Kit overrides)
+theme "obsidian" {
+  accent = #6366f1
+  radius = 14
+}
 
 // 2. Design tokens & variables
 $accent = #6366f1
@@ -75,7 +78,7 @@ artboard "Overview" size=1280x640 pad=40 gap=24 backdrop=dots {
 - Heading shorthands: `h1 "..."`, `h2 "..."`, `h3 "..."`
 - `badge "NEW" icon="sparkles" fill=... color=... size=12`
 - `kbd "⌘K"`
-- `icon "shield-check" size=24 color=#10b981 stroke=1.8` (159 built-in icons; run `kadro catalog icons`)
+- `icon "shield-check" size=24 color=#10b981 stroke=1.8` (175 built-in icons; run `kadro catalog icons`)
 - `avatar "SF" size=36 color=#6366f1 status=#10b981`
 - `progress value=78 max=100 label="Coverage" color=#10b981 ring=false`
 - `qr "https://github.com/Sinfinal/kadro" size=104 color=#0f172a bg=#ffffff label="Scan"` — Pure-Rust vector QR code

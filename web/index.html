@@ -244,6 +244,18 @@
   }
   .tdot:hover { transform: scale(1.2); border-color: #fff; }
   .tdot.active { border-color: #fff; box-shadow: 0 0 0 2px rgba(129, 140, 248, 0.55); }
+  .brand-pick {
+    width: 18px;
+    height: 18px;
+    padding: 0;
+    border: 1px solid var(--border-hi);
+    border-radius: 50%;
+    background: transparent;
+    cursor: pointer;
+    overflow: hidden;
+  }
+  .brand-pick::-webkit-color-swatch-wrapper { padding: 0; }
+  .brand-pick::-webkit-color-swatch { border: none; border-radius: 50%; }
 
   .stage-wrap {
     flex: 1;
@@ -437,6 +449,7 @@
         <button onclick="copyExport('export_tsx','tsx','React + Tailwind TSX'); closeMenus()"><span>Copy React + Tailwind TSX</span><span class="hint">.tsx</span></button>
         <button onclick="copyExport('export_css_tokens','css','CSS / Tailwind v4 tokens'); closeMenus()"><span>Copy CSS / Tailwind v4</span><span class="hint">.css</span></button>
         <button onclick="copyExportJson('export_w3c_tokens','tokens','W3C Design Tokens JSON'); closeMenus()"><span>Copy W3C Design Tokens</span><span class="hint">.json</span></button>
+        <button onclick="copyMarkdownFence(); closeMenus()"><span>Copy Markdown Fence</span><span class="hint">.md</span></button>
       </div>
     </div>
     <a class="btn gh" href="https://github.com/Sinfinal/kadro" target="_blank" rel="noopener">★ GitHub</a>
@@ -460,9 +473,14 @@
       <div class="bar-group">
         <div id="tabs" style="display:flex;gap:5px;overflow:auto;"></div>
         <div class="theme-dots" id="themeDots" title="Quick Theme Preview"></div>
+        <label style="display:inline-flex;align-items:center;gap:4px;font-size:11px;color:#94a3b8;cursor:pointer;" title="Live Brand Accent Override">
+          <input type="color" id="brandPick" class="brand-pick" value="#6366f1" oninput="onBrandPick(this.value)" />
+        </label>
+        <button class="sm" id="btnBrandReset" style="display:none;" onclick="resetBrandAccent()" title="Reset Brand Accent">↺</button>
       </div>
       <div class="bar-group">
         <button class="sm" id="btnFix" onclick="toggle('auto_fix','btnFix')">Auto-Fix</button>
+        <button class="sm" id="btnInter" onclick="toggle('interactive','btnInter')" title="Emit W3C ARIA & native SVG hover tooltips (--interactive)">A11y</button>
         <button class="sm" id="btnBounds" onclick="toggle('debug_bounds','btnBounds')">Bounds</button>
         <button class="sm" id="btnLint" onclick="toggle('lint_overlay','btnLint')">Lint</button>
         <button class="sm" id="btnDiff" onclick="toggleDiffPin()" title="Pin current scene as baseline for live WASM Semantic Layout Diff">Pin Diff</button>
@@ -544,7 +562,7 @@ function wasmCall(obj) {
   return JSON.parse(out);
 }
 
-const state = { auto_fix: true, debug_bounds: false, lint_overlay: false, artboard_index: 0, baseline: null, importTab: 'mermaid' };
+const state = { auto_fix: true, debug_bounds: false, lint_overlay: false, interactive: false, brand_accent: null, artboard_index: 0, baseline: null, importTab: 'mermaid' };
 let templates = [], allThemes = [], allIcons = [], lastRender = null, zoom = 0.65, panX = 0, panY = 0, timer = null;
 const ed = document.getElementById('editor');
 const stage = document.getElementById('stage');
@@ -673,6 +691,23 @@ function renderThemeDots() {
   syncThemeDots();
 }
 
+function onBrandPick(hex) {
+  state.brand_accent = hex;
+  document.getElementById('btnBrandReset').style.display = 'inline-flex';
+  renderNow();
+}
+function resetBrandAccent() {
+  state.brand_accent = null;
+  document.getElementById('btnBrandReset').style.display = 'none';
+  renderNow();
+  toast('Reset Brand Accent to theme default');
+}
+function copyMarkdownFence() {
+  const id = (lastRender && lastRender.artboards[0] && lastRender.artboards[0].id) || 'diagram';
+  const md = '```kadro id=' + id + '\n' + ed.value.trimEnd() + '\n```\n';
+  navigator.clipboard.writeText(md).then(() => toast('Copied ```kadro Markdown fence for `kadro md`!'));
+}
+
 function renderNow() {
   if (!wasm) return;
   const t0 = performance.now();
@@ -680,9 +715,11 @@ function renderNow() {
     op: 'render',
     source: ed.value,
     theme: document.getElementById('themeSel').value,
+    brand_accent: state.brand_accent,
     auto_fix: state.auto_fix,
     debug_bounds: state.debug_bounds,
     lint_overlay: state.lint_overlay,
+    interactive: state.interactive,
   });
   const ms = (performance.now() - t0).toFixed(1);
   if (!data.ok) {

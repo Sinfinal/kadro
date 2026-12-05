@@ -59,6 +59,9 @@ struct RenderArgs {
     /// Override document theme.
     #[arg(long)]
     theme: Option<String>,
+    /// Apply a Brand Kit or W3C Design Tokens JSON file (`--brand brand.json`).
+    #[arg(long)]
+    brand: Option<PathBuf>,
     /// Run deterministic visual auto-fixer before exporting.
     #[arg(long)]
     fix: bool,
@@ -98,6 +101,9 @@ struct EvalArgs {
     scale: f32,
     #[arg(long)]
     theme: Option<String>,
+    /// Apply a Brand Kit or W3C Design Tokens JSON file (`--brand brand.json`).
+    #[arg(long)]
+    brand: Option<PathBuf>,
     #[arg(long)]
     fix: bool,
     #[arg(long)]
@@ -349,7 +355,7 @@ enum Commands {
         #[arg(short, long, default_value = "scene.kdr")]
         out: PathBuf,
     },
-    /// Browse built-in themes (12), vector icons (159), and starter templates (20).
+    /// Browse built-in themes (12), vector icons (175), and starter templates (20).
     Catalog {
         #[arg(default_value = "templates")]
         kind: String,
@@ -523,6 +529,7 @@ fn cmd_render(a: RenderArgs) -> Result<ExitCode> {
         a.css_tokens,
         a.scale,
         a.theme,
+        a.brand.as_deref(),
         a.fix,
         a.strict,
         a.debug,
@@ -554,6 +561,7 @@ fn cmd_eval(a: EvalArgs) -> Result<ExitCode> {
         None,
         a.scale,
         a.theme,
+        a.brand.as_deref(),
         a.fix,
         a.strict,
         a.debug,
@@ -856,6 +864,7 @@ fn cmd_og(a: OgArgs) -> Result<ExitCode> {
         None,
         a.scale,
         Some(a.theme),
+        None,
         true,
         false,
         false,
@@ -894,6 +903,7 @@ fn cmd_chart(a: ChartArgs) -> Result<ExitCode> {
         None,
         a.scale,
         Some(a.theme),
+        None,
         true,
         false,
         false,
@@ -1282,6 +1292,7 @@ fn run_render_pipeline(
     css_tokens: Option<PathBuf>,
     scale: f32,
     theme: Option<String>,
+    brand_path: Option<&Path>,
     fix: bool,
     strict: bool,
     debug: bool,
@@ -1291,6 +1302,14 @@ fn run_render_pipeline(
 ) -> Result<ExitCode> {
     let t0 = Instant::now();
     let mut doc = parse_auto(src, hint)?;
+    if let Some(bp) = brand_path {
+        let raw_brand = std::fs::read_to_string(bp)?;
+        let (base_th, ov) = ThemeOverrides::from_json_str(&raw_brand)?;
+        if let Some(b) = base_th {
+            doc.theme = b;
+        }
+        doc.theme_overrides.merge(&ov);
+    }
     if let Some(th) = theme {
         doc.theme = th;
     }

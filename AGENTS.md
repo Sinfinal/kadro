@@ -4,7 +4,7 @@
 **Kadro** is a pure-Rust headless 2D design, Flexbox/Grid auto-layout, diagram, chart, deterministic visual-lint, WASM playground, and multi-format export engine built for AI agents and developers.
 
 ## Architecture (10-Crate Workspace)
-1. `crates/kadro-core` — Scene IR (`Document`, `Artboard`, `Node`, `Connector`), sRGB/HSL/WCAG 2.1 math, 12 curated themes, 159 embedded vector icons, 20 starter templates.
+1. `crates/kadro-core` — Scene IR (`Document`, `Artboard`, `Node`, `Connector`), sRGB/HSL/WCAG 2.1 math, 12 curated themes + custom Brand Kit `ThemeOverrides`, 175 embedded vector icons, 20 starter templates.
 2. `crates/kadro-dsl` — Hand-written lexer & recursive-descent parser for `.kdr` (variables, arithmetic, color functions, components, bounded loops), canonical formatter (`format_kdr`), JSON/YAML/Mermaid (4 kinds)/Graphviz DOT importers, GBNF grammar.
 3. `crates/kadro-layout` — `taffy` 0.16 Flexbox/Grid layout engine, cached O(1) embedded OFL `ttf-parser` glyph width measurement & CJK kinsoku shori wrapping, obstacle-avoiding orthogonal connector router with global label pill de-overlapping, effective alpha-blended background tracking.
 4. `crates/kadro-lint` — 12 deterministic visual craftsmanship rules + multi-pass auto-fixer.

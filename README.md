@@ -30,10 +30,10 @@
 AI coding agents (Claude Code, Codex, OpenCode, Cursor, Antigravity, Gemini CLI) generate architecture diagrams, README banners, OG cards, dashboards, charts, UI mockups, and slide decks every day—yet they are stuck between **brittle hand-coded `<svg>`** (overlapping text, clipped boxes, broken contrast), **480 MB headless Chromium/Puppeteer stacks**, or **GUI-bound Figma Desktop bridges**.
 
 **Kadro** replaces all of them with **one zero-dependency pure-Rust binary** (plus a **zero-install client-side WASM Playground**):
-- **Declarative `.kdr` DSL** (`4×–11.8×` more compact than raw SVG) with canonical `kadro fmt` formatter + JSON, YAML, **Mermaid** (`flowchart`, `sequenceDiagram`, `erDiagram`, `stateDiagram-v2`), and **Graphviz DOT** (`.dot`) import
+- **Declarative `.kdr` DSL** (`4×–25.8×` more compact than raw SVG) with **Custom Brand Kits** (`theme "obsidian" { accent = #f97316 radius = 16 }` & `--brand brand.json`), canonical `kadro fmt` formatter + JSON, YAML, **Mermaid** (`flowchart`, `sequenceDiagram`, `erDiagram`, `stateDiagram-v2`), and **Graphviz DOT** (`.dot`) import
 - **Real Flexbox & CSS Grid Auto-Layout** (`taffy`) + **O(1) cached embedded OFL typography** (`IBM Plex Sans` + `JetBrains Mono`) + CJK Kinsoku Shori wrapping so text wraps accurately and never collides across Windows, macOS, and Linux CI
 - **Obstacle-Avoiding Diagram Connectors** (`orthogonal`, `curved`, `straight`, `elbow`, hand-drawn `sketch` + automatic connector label de-overlapping + arrowheads, diamonds, circles, and ERD crow's feet)
-- **8 Pure-Vector Chart Types** (`bar`, `hbar`, `line`, `area`, `donut`, `spark`, `radar`, `heatmap`), **159 built-in vector icons**, pure-Rust vector `qr` codes, `callout` alert boxes, `timeline` roadmaps, `tree` repo explorers, `stat` KPI sparkline cards, `kanban` sprint boards, `steps` steppers, `quote` cards, syntax-highlighted `code` blocks, OS/device `window` frames (`mac`, `terminal`, `browser`, `phone`), and `table`s
+- **8 Pure-Vector Chart Types** (`bar`, `hbar`, `line`, `area`, `donut`, `spark`, `radar`, `heatmap`), **175 built-in vector icons**, pure-Rust vector `qr` codes, `callout` alert boxes, `timeline` roadmaps, `tree` repo explorers, `stat` KPI sparkline cards, `kanban` sprint boards, `steps` steppers, `quote` cards, syntax-highlighted `code` blocks, OS/device `window` frames (`mac`, `terminal`, `browser`, `phone`), and `table`s
 - **12 Deterministic Visual Craftsmanship Lint Rules + `--fix` Auto-Repair** (WCAG 2.1 AA contrast solver, overlap, canvas clip, text overflow, arrow collision, cramped padding, tiny fonts, broken refs — in `< 2 ms`, zero ML weights)
 - **Multi-Format Export:** Strict SVG 1.1 (plus `--interactive` W3C ARIA & native hover tooltips), Retina PNG (`1×`/`2×`/`3×` via `resvg`/`tiny-skia`), **Multi-Page Vector PDF** (`svg2pdf`), **React + Tailwind v4 TSX**, Fullscreen Presenter HTML, **W3C Design Tokens JSON**, and **CSS / Tailwind v4 `@theme` tokens**
 - **1-Command Power CLIs:** `kadro og` (social cards), `kadro chart` (CSV/JSON charts), `kadro themes` (multi-theme comparison sheets), `kadro md` (Markdown fenced diagram embedder), `kadro fmt` (canonical formatter), and `kadro diff` (SSIM + semantic layout shifts)
@@ -102,6 +102,10 @@ Reproducible via `kadro bench --iterations 15` (see full 20-template breakdown i
   <tr>
     <td width="50%"><img src="assets/showcase/incident-postmortem.png" alt="SRE Incident Postmortem Report" /><br/><sub><b>SRE Incident Postmortems</b> — danger callout, MTTR sparklines, timeline &amp; git <code>diff</code> block</sub></td>
     <td width="50%"><img src="assets/showcase/microservices-mesh.png" alt="Cloud Microservices Topology" /><br/><sub><b>Cloud Microservices Topology</b> — zero-crossing blueprint orthogonal routing &amp; SLA pills</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="assets/showcase/brand-kit-v2.png" alt="Kadro v2.0 Custom Brand Kits" /><br/><sub><b>Custom Brand Kits (<code>v2.0</code>)</b> — inline <code>theme "obsidian" { accent = #f97316 }</code> &amp; <code>--brand brand.json</code></sub></td>
+    <td width="50%"><img src="assets/showcase/release-poster.png" alt="Product Release Announcement Poster" /><br/><sub><b>Release Posters &amp; Interactive SVG</b> — 175 icons, steppers, QR codes &amp; <code>--interactive</code> tooltips</sub></td>
   </tr>
 </table>
 
@@ -230,7 +234,7 @@ kadro diff baseline.png candidate.png --out diff-heatmap.png --threshold 0.995
 - **Reusable GitHub Action**: Drop directly into `.github/workflows/diagrams.yml`:
 
 ```yaml
-- uses: Sinfinal/kadro@v1.9.0
+- uses: Sinfinal/kadro@v2.0.0
   with:
     input: docs/diagrams/
     out-dir: docs/assets/
@@ -290,7 +294,7 @@ Read https://raw.githubusercontent.com/Sinfinal/kadro/main/docs/agent-setup.md a
 
 | Command | Description |
 |---|---|
-| `kadro render <file>` | Render `.kdr`/`.json`/`.yaml`/`.mmd`/`.dot` to `--svg`, `--png`, `--pdf`, `--html`, `--tsx`, `--tokens`, `--css-tokens` |
+| `kadro render <file>` | Render `.kdr`/`.json`/`.yaml`/`.mmd`/`.dot` with `--brand`, `--interactive`, `--svg`, `--png`, `--pdf`, `--html`, `--tsx`, `--tokens`, `--css-tokens` |
 | `kadro eval` | Pipe `.kdr` from stdin or `-e "..."` directly to files or SVG stdout |
 | `kadro fmt <files>` | Canonical 2-space `.kdr` formatter preserving comments & triple-quoted blocks (`--write`, `--check`) |
 | `kadro themes <file>` | Render one scene side-by-side across chosen (or `all` 12) themes into a vector/PNG comparison grid |
@@ -306,7 +310,7 @@ Read https://raw.githubusercontent.com/Sinfinal/kadro/main/docs/agent-setup.md a
 | `kadro mcp [--http]` | Run ultra-lean 5-tool JSON-RPC 2.0 MCP server over stdio or Streamable HTTP |
 | `kadro import <file>` | Convert Mermaid (`flowchart`/`sequence`/`erDiagram`/`state`) or Graphviz DOT (`.dot`) to themed `.kdr` |
 | `kadro init [template]` | Scaffold a `.kdr` scene from 20 built-in templates |
-| `kadro catalog` | Browse `themes` (12), `icons` (159 searchable), and `templates` (20) |
+| `kadro catalog` | Browse `themes` (12), `icons` (175 searchable), and `templates` (20) |
 | `kadro spec` | Print compact DSL reference, `--gbnf` constrained-decoding grammar, or `--schema` JSON Schema |
 | `kadro doctor` | Verify binary, embedded OFL fonts, catalog counts, and end-to-end SVG/PNG/PDF self-test |
 | `kadro completions <sh>` | Generate zero-dep shell tab-completion scripts (`bash`, `zsh`, `fish`, `powershell`) |

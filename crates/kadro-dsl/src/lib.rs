@@ -211,4 +211,28 @@ mod tests {
         let doc = parse_kdr(src).unwrap();
         assert_eq!(doc.artboards[0].children.len(), 4);
     }
+
+    #[test]
+    fn parses_brand_kit_theme_override_block_and_propagates_accent_token() {
+        let src = r#"
+            theme "obsidian" {
+                accent = #f97316
+                surface = #171311
+                radius = 18
+            }
+            artboard "Brand" 640x320 {
+                card pad=16 {
+                    badge "Solar" color=$accent
+                }
+            }
+        "#;
+        let doc = parse_kdr(src).unwrap();
+        let resolved = doc.resolved_theme();
+        assert_eq!(resolved.accent.to_hex(), "#f97316");
+        assert_eq!(resolved.surface.to_hex(), "#171311");
+        assert_eq!(resolved.default_radius, 18.0);
+        // Formatter preserves theme override block cleanly
+        let formatted = format_kdr(src).unwrap();
+        assert_eq!(formatted, format_kdr(&formatted).unwrap());
+    }
 }

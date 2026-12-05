@@ -111,7 +111,58 @@ impl Parser {
     fn parse_theme(&mut self) -> Result<Stmt> {
         let span = self.advance().span; // consume `theme`
         let name = self.parse_expr()?;
-        Ok(Stmt::Theme { name, span })
+        let mut overrides = Vec::new();
+        if matches!(self.peek().kind, TokenKind::LBrace) {
+            self.advance();
+            self.skip_newlines();
+            while !matches!(self.peek().kind, TokenKind::RBrace | TokenKind::Eof) {
+                let k_tok = self.advance();
+                let key = match k_tok.kind {
+                    TokenKind::Ident(s) | TokenKind::Var(s) => s,
+                    other => {
+                        return Err(KadroError::Parse {
+                            line: k_tok.span.line,
+                            col: k_tok.span.col,
+                            message: format!(
+                                "Expected theme override property name, found {other:?}"
+                            ),
+                            hint: Some(
+                                "Example: `theme \"obsidian\" { accent = #f97316 radius = 16 }`"
+                                    .into(),
+                            ),
+                        });
+                    }
+                };
+                if matches!(self.peek().kind, TokenKind::Eq | TokenKind::Colon) {
+                    self.advance();
+                } else {
+                    let tok = self.peek();
+                    return Err(KadroError::Parse {
+                        line: tok.span.line,
+                        col: tok.span.col,
+                        message: format!(
+                            "Expected `=` or `:` after theme override `{key}`, found {:?}",
+                            tok.kind
+                        ),
+                        hint: None,
+                    });
+                }
+                let val = self.parse_expr()?;
+                overrides.push((key, val));
+                while matches!(self.peek().kind, TokenKind::Comma | TokenKind::Newline) {
+                    self.advance();
+                }
+            }
+            self.expect(
+                &TokenKind::RBrace,
+                "Expected `}` to close theme override block",
+            )?;
+        }
+        Ok(Stmt::Theme {
+            name,
+            overrides,
+            span,
+        })
     }
 
     fn parse_component(&mut self) -> Result<Stmt> {

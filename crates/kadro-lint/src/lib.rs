@@ -14,8 +14,8 @@
 //! }));
 //! let mut doc = Document {
 //!     theme: "obsidian".into(),
-//!     tokens: Default::default(),
 //!     artboards: vec![ab],
+//!     ..Document::default()
 //! };
 //! let (_layout, report) = lint_and_fix(&mut doc, 4).unwrap();
 //! assert!(report.passed);
@@ -560,7 +560,7 @@ pub fn lint_and_fix(doc: &mut Document, max_passes: usize) -> Result<(LayoutDocu
             }
         }
 
-        let base_theme = Theme::by_name(&doc.theme);
+        let base_theme = doc.resolved_theme();
         for (ab_idx, ab) in doc.artboards.iter_mut().enumerate() {
             let theme = ab
                 .theme

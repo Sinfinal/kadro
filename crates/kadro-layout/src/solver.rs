@@ -66,7 +66,7 @@ struct MeasureCtx {
 /// Solve full layout (Flexbox, CSS Grid, exact TTF text shaping, and obstacle-avoiding connector routing)
 /// for every artboard in a `Document`.
 pub fn solve_document(doc: &Document) -> Result<LayoutDocument> {
-    let base_theme = Theme::by_name(&doc.theme);
+    let base_theme = doc.resolved_theme();
     let mut artboards = Vec::with_capacity(doc.artboards.len());
     for ab in &doc.artboards {
         artboards.push(solve_artboard(ab, &base_theme)?);

@@ -9,8 +9,8 @@
 //! ab.children.push(Node::text("t1", "Hello Flexbox"));
 //! let doc = Document {
 //!     theme: "obsidian".into(),
-//!     tokens: Default::default(),
 //!     artboards: vec![ab],
+//!     ..Document::default()
 //! };
 //! let layout = solve_document(&doc).unwrap();
 //! assert_eq!(layout.artboards[0].nodes.len(), 1);
