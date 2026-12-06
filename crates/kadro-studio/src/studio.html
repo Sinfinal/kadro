@@ -1,0 +1,945 @@
+<!doctype html>
+<html lang="en" data-ui="light">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Kadro Studio</title>
+<style>
+  :root,
+  [data-ui="light"] {
+    --shell: #f3f2ee;
+    --panel: #fafaf8;
+    --canvas: #e9e7e1;
+    --surface: #ffffff;
+    --surface-hover: #eceae3;
+    --border: #dcd9d0;
+    --border-strong: #c6c2b6;
+    --ink: #181816;
+    --ink-2: #44423d;
+    --muted: #5c5a54;
+    --accent: #1d4ed8;
+    --accent-tint: #e8effd;
+    --accent-ink: #1e40af;
+    --btn-primary-bg: #181816;
+    --btn-primary-fg: #ffffff;
+    --btn-primary-hover: #2d2d2a;
+    --ok: #157347;
+    --ok-bg: #eaf6ef;
+    --warn: #9a5504;
+    --warn-bg: #fef5e7;
+    --err: #b42318;
+    --err-bg: #fdecec;
+    --hud-bg: rgba(250, 250, 248, 0.94);
+    --shadow-sheet: 0 1px 2px rgba(24, 24, 22, 0.06), 0 14px 36px rgba(24, 24, 22, 0.09);
+    --shadow-hud: 0 2px 6px rgba(24, 24, 22, 0.07), 0 10px 24px rgba(24, 24, 22, 0.08);
+    --shadow-menu: 0 4px 12px rgba(24, 24, 22, 0.08), 0 16px 36px rgba(24, 24, 22, 0.12);
+    --syn-kw: #181816;
+    --syn-str: #0f766e;
+    --syn-num: #1d4ed8;
+    --syn-id: #6d28d9;
+    --syn-var: #b45309;
+    --syn-cmt: #73716a;
+    --gutter-bg: #f5f4f0;
+    --scroll-thumb: #cbc7bc;
+    --selection: #dbeafe;
+  }
+
+  [data-ui="dark"] {
+    --shell: #181817;
+    --panel: #1f1f1d;
+    --canvas: #131312;
+    --surface: #262623;
+    --surface-hover: #2e2e2a;
+    --border: #2e2e2b;
+    --border-strong: #42423d;
+    --ink: #ededea;
+    --ink-2: #c9c8c1;
+    --muted: #9b9a93;
+    --accent: #60a5fa;
+    --accent-tint: #1e2c42;
+    --accent-ink: #93c5fd;
+    --btn-primary-bg: #f3f3f0;
+    --btn-primary-fg: #141413;
+    --btn-primary-hover: #e2e2dc;
+    --ok: #4ade80;
+    --ok-bg: #16291e;
+    --warn: #fbbf24;
+    --warn-bg: #2c2414;
+    --err: #f87171;
+    --err-bg: #2e1919;
+    --hud-bg: rgba(31, 31, 29, 0.94);
+    --shadow-sheet: 0 2px 6px rgba(0, 0, 0, 0.35), 0 18px 44px rgba(0, 0, 0, 0.48);
+    --shadow-hud: 0 2px 8px rgba(0, 0, 0, 0.36), 0 12px 28px rgba(0, 0, 0, 0.45);
+    --shadow-menu: 0 6px 18px rgba(0, 0, 0, 0.45), 0 18px 40px rgba(0, 0, 0, 0.55);
+    --syn-kw: #f3f3f0;
+    --syn-str: #5eead4;
+    --syn-num: #93c5fd;
+    --syn-id: #c4b5fd;
+    --syn-var: #fcd34d;
+    --syn-cmt: #8b8a82;
+    --gutter-bg: #1b1b19;
+    --scroll-thumb: #3b3b36;
+    --selection: #1e3a5f;
+  }
+
+  * { box-sizing: border-box; }
+  ::selection { background: var(--selection); }
+  ::-webkit-scrollbar { width: 8px; height: 8px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--scroll-thumb); border-radius: 4px; }
+
+  body {
+    margin: 0;
+    font-family: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    font-size: 13.5px;
+    line-height: 1.5;
+    background: var(--shell);
+    color: var(--ink);
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  button, select, input {
+    font-family: inherit;
+    font-size: 12.5px;
+    color: var(--ink);
+  }
+  button:focus-visible, select:focus-visible, input:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+  }
+
+  header {
+    height: 46px;
+    min-height: 46px;
+    padding: 0 12px;
+    background: var(--shell);
+    border-bottom: 1px solid var(--border);
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: 12px;
+    z-index: 30;
+  }
+  .hdr-left, .hdr-center, .hdr-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+  .hdr-center { justify-content: center; }
+  .hdr-right { justify-content: flex-end; }
+
+  .logo-mark {
+    width: 26px;
+    height: 26px;
+    border-radius: 6px;
+    background: var(--btn-primary-bg);
+    color: var(--btn-primary-fg);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 600;
+    font-size: 13.5px;
+    flex-shrink: 0;
+  }
+
+  .doc-select-wrap {
+    display: inline-flex;
+    align-items: center;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    height: 30px;
+    padding: 0 8px;
+    gap: 6px;
+    max-width: 230px;
+  }
+  .doc-select-wrap:hover { border-color: var(--border-strong); }
+  .doc-select-wrap svg { flex-shrink: 0; color: var(--muted); }
+  .doc-select-wrap select {
+    background: transparent;
+    border: none;
+    color: var(--ink);
+    font-weight: 500;
+    cursor: pointer;
+    outline: none;
+    max-width: 186px;
+  }
+  .doc-select-wrap select option { background: var(--panel); color: var(--ink); }
+
+  .icon-btn {
+    height: 30px;
+    width: 30px;
+    padding: 0;
+    border-radius: 6px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--ink-2);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background 140ms ease, border-color 140ms ease, color 140ms ease;
+    flex-shrink: 0;
+  }
+  .icon-btn:hover { background: var(--surface-hover); color: var(--ink); }
+  .icon-btn.on { background: var(--surface); border-color: var(--border); color: var(--ink); }
+
+  .theme-strip { display: inline-flex; align-items: center; gap: 6px; padding: 0 6px; }
+  .tdot {
+    width: 15px;
+    height: 15px;
+    border-radius: 50%;
+    border: 1.5px solid var(--border-strong);
+    padding: 0;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: transform 140ms ease, border-color 140ms ease;
+  }
+  .tdot:hover { transform: scale(1.14); }
+  .tdot.active { border-color: var(--accent); outline: 2px solid var(--accent); outline-offset: 1px; }
+
+  .brand-pick {
+    width: 19px;
+    height: 19px;
+    padding: 0;
+    border: 1.5px solid var(--border-strong);
+    border-radius: 5px;
+    background: transparent;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .brand-pick::-webkit-color-swatch-wrapper { padding: 1px; }
+  .brand-pick::-webkit-color-swatch { border: none; border-radius: 3px; }
+
+  .theme-select {
+    height: 28px;
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    padding: 0 6px;
+    color: var(--ink-2);
+    cursor: pointer;
+    max-width: 122px;
+  }
+  .theme-select:hover { background: var(--surface-hover); border-color: var(--border); color: var(--ink); }
+  .theme-select option { background: var(--panel); color: var(--ink); }
+
+  .status-readout {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12.5px;
+    color: var(--ink-2);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    padding: 0 4px;
+  }
+  .status-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--ok); flex-shrink: 0; }
+  .status-dot.err { background: var(--err); }
+
+  button.ctrl {
+    height: 30px;
+    padding: 0 11px;
+    border-radius: 7px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--ink);
+    font-weight: 500;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    white-space: nowrap;
+  }
+  button.ctrl:hover { background: var(--surface-hover); border-color: var(--border-strong); }
+  button.ctrl.on { background: var(--accent-tint); border-color: var(--accent); color: var(--accent-ink); }
+
+  button.primary {
+    height: 30px;
+    padding: 0 13px;
+    border-radius: 7px;
+    border: 1px solid var(--btn-primary-bg);
+    background: var(--btn-primary-bg);
+    color: var(--btn-primary-fg);
+    font-weight: 500;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    white-space: nowrap;
+  }
+  button.primary:hover { background: var(--btn-primary-hover); }
+
+  .dropdown { position: relative; display: inline-flex; }
+  .dropdown-menu {
+    display: none;
+    position: absolute;
+    top: calc(100% + 6px);
+    right: 0;
+    min-width: 236px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 5px;
+    box-shadow: var(--shadow-menu);
+    z-index: 60;
+    flex-direction: column;
+    gap: 1px;
+  }
+  .dropdown-menu.open { display: flex; }
+  .dropdown-menu button {
+    width: 100%;
+    justify-content: space-between;
+    text-align: left;
+    background: transparent;
+    border: none;
+    border-radius: 6px;
+    padding: 7px 10px;
+    font-size: 12.5px;
+    color: var(--ink);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+  }
+  .dropdown-menu button:hover { background: var(--surface-hover); }
+  .dropdown-menu .hint { font-size: 12px; color: var(--muted); font-family: 'JetBrains Mono', monospace; }
+  .dropdown-sep { height: 1px; background: var(--border); margin: 4px 6px; }
+
+  .workspace {
+    flex: 1;
+    display: grid;
+    grid-template-columns: var(--left-w, 380px) 1fr var(--right-w, 268px);
+    min-height: 0;
+  }
+  .workspace.hide-code { --left-w: 0px; }
+  .workspace.hide-insp { --right-w: 0px; }
+
+  .editor-pane, .right-pane {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    min-width: 0;
+    overflow: hidden;
+    background: var(--panel);
+  }
+  .editor-pane { border-right: 1px solid var(--border); }
+  .right-pane { border-left: 1px solid var(--border); }
+  .workspace.hide-code .editor-pane { border-right: none; }
+  .workspace.hide-insp .right-pane { border-left: none; }
+
+  .pane-hdr {
+    height: 38px;
+    min-height: 38px;
+    padding: 0 14px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .pane-title { font-size: 13px; font-weight: 600; color: var(--ink); white-space: nowrap; }
+  .pane-title.mono { font-family: 'JetBrains Mono', monospace; font-size: 12.5px; font-weight: 500; }
+  .watch-note { font-size: 12px; color: var(--muted); font-weight: 400; margin-left: 6px; }
+
+  .text-action {
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 5px;
+    padding: 3px 8px;
+    font-size: 12.5px;
+    font-weight: 500;
+    color: var(--muted);
+    cursor: pointer;
+  }
+  .text-action:hover { background: var(--surface-hover); color: var(--ink); }
+
+  .code-shell { flex: 1; min-height: 0; display: flex; position: relative; overflow: hidden; }
+  .gutter {
+    width: 44px;
+    flex-shrink: 0;
+    background: var(--gutter-bg);
+    border-right: 1px solid var(--border);
+    padding: 12px 10px 40px 0;
+    text-align: right;
+    font-family: 'JetBrains Mono', Consolas, monospace;
+    font-size: 12.5px;
+    line-height: 1.62;
+    white-space: pre;
+    color: var(--muted);
+    user-select: none;
+    overflow: hidden;
+    font-variant-numeric: tabular-nums;
+  }
+  .code-stack { flex: 1; position: relative; min-width: 0; overflow: hidden; }
+  .code-highlight,
+  textarea#editor {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    padding: 12px 14px 40px;
+    font-family: 'JetBrains Mono', Consolas, monospace;
+    font-size: 12.5px;
+    line-height: 1.62;
+    tab-size: 2;
+    white-space: pre;
+    overflow: auto;
+    border: none;
+    outline: none;
+    resize: none;
+  }
+  .code-highlight { pointer-events: none; color: var(--ink); z-index: 1; }
+  textarea#editor { background: transparent; color: transparent; caret-color: var(--ink); z-index: 2; }
+  .tok-kw { color: var(--syn-kw); font-weight: 600; }
+  .tok-str { color: var(--syn-str); }
+  .tok-num { color: var(--syn-num); }
+  .tok-id { color: var(--syn-id); font-weight: 500; }
+  .tok-var { color: var(--syn-var); }
+  .tok-cmt { color: var(--syn-cmt); font-style: italic; }
+
+  .editor-foot {
+    height: 30px;
+    min-height: 30px;
+    padding: 0 14px;
+    border-top: 1px solid var(--border);
+    background: var(--gutter-bg);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 12px;
+    color: var(--muted);
+    font-family: 'JetBrains Mono', Consolas, monospace;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .canvas-pane { position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--canvas); }
+  .stage-wrap {
+    flex: 1;
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: grab;
+    padding: 28px 28px 72px;
+  }
+  .stage-wrap.panning { cursor: grabbing; }
+  #stage { transform-origin: center center; border-radius: 3px; box-shadow: var(--shadow-sheet); transition: transform 0.05s linear; }
+  #stage svg { display: block; }
+
+  .artboard-tabs {
+    position: absolute;
+    top: 14px;
+    left: 14px;
+    z-index: 12;
+    display: none;
+    align-items: center;
+    gap: 4px;
+    background: var(--hud-bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 3px;
+    box-shadow: var(--shadow-hud);
+  }
+  .artboard-tabs.visible { display: flex; }
+  .ab-tab { border: none; background: transparent; color: var(--ink-2); border-radius: 6px; padding: 4px 10px; font-size: 12px; font-weight: 500; cursor: pointer; }
+  .ab-tab.on { background: var(--accent-tint); color: var(--accent-ink); }
+
+  .canvas-hud {
+    position: absolute;
+    bottom: 18px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 15;
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    padding: 4px 6px;
+    background: var(--hud-bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    box-shadow: var(--shadow-hud);
+    backdrop-filter: blur(8px);
+    white-space: nowrap;
+  }
+  .hud-btn { border: none; background: transparent; color: var(--ink-2); border-radius: 6px; padding: 5px 9px; font-size: 12.5px; font-weight: 500; cursor: pointer; }
+  .hud-btn:hover { background: var(--surface-hover); color: var(--ink); }
+  .hud-btn.on { background: var(--accent-tint); color: var(--accent-ink); }
+  .hud-sep { width: 1px; height: 16px; background: var(--border); margin: 0 4px; }
+  .zoom-val { font-size: 12.5px; font-family: 'JetBrains Mono', monospace; font-variant-numeric: tabular-nums; color: var(--ink); min-width: 42px; text-align: center; }
+
+  .insp-scroll { flex: 1; overflow-y: auto; min-height: 0; }
+  .section { padding: 14px; border-bottom: 1px solid var(--border); }
+  .sec-title { font-size: 13px; font-weight: 600; color: var(--ink); margin-bottom: 8px; display: flex; align-items: center; justify-content: space-between; }
+  .lint-summary { display: flex; align-items: center; gap: 7px; font-size: 13px; color: var(--ink-2); }
+  .lint-sub { margin-top: 6px; font-size: 12px; color: var(--muted); }
+  .issue { padding: 9px 10px; border-radius: 7px; margin-top: 8px; font-size: 12.5px; line-height: 1.45; border: 1px solid var(--border); background: var(--surface); }
+  .issue.error { border-color: var(--err); background: var(--err-bg); }
+  .issue.warning { border-color: var(--warn); background: var(--warn-bg); }
+  .issue code { font-family: 'JetBrains Mono', monospace; font-size: 12px; }
+  .issue-fix { color: var(--ink-2); margin-top: 4px; font-size: 12px; }
+
+  .node-id-row { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+  .node-id { font-family: 'JetBrains Mono', monospace; font-size: 13px; font-weight: 500; color: var(--ink); }
+  .node-kind { font-size: 12px; color: var(--muted); }
+
+  .geom-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 12px; }
+  .geom-cell { display: flex; align-items: center; justify-content: space-between; padding: 5px 9px; background: var(--surface); border: 1px solid var(--border); border-radius: 6px; font-variant-numeric: tabular-nums; }
+  .geom-cell span { font-size: 12px; color: var(--muted); font-weight: 500; }
+  .geom-cell strong { font-size: 12.5px; font-family: 'JetBrains Mono', monospace; font-weight: 500; color: var(--ink); }
+
+  .kv-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 5px 0; font-size: 12.5px; }
+  .kv-row .lbl { color: var(--muted); }
+  .kv-row .val { font-family: 'JetBrains Mono', monospace; font-variant-numeric: tabular-nums; font-weight: 500; color: var(--ink); display: inline-flex; align-items: center; gap: 6px; }
+  .wcag-chip { padding: 2px 8px; border-radius: 5px; font-size: 12px; font-weight: 500; background: var(--accent-tint); color: var(--accent-ink); }
+  .wcag-chip.fail { background: var(--err-bg); color: var(--err); }
+  .swatch-dot { width: 11px; height: 11px; border-radius: 3px; border: 1px solid var(--border-strong); display: inline-block; }
+  .empty-note { font-size: 13px; color: var(--muted); line-height: 1.55; }
+
+  dialog { background: var(--panel); color: var(--ink); border: 1px solid var(--border); border-radius: 12px; padding: 18px; width: min(620px, 92vw); box-shadow: var(--shadow-menu); }
+  dialog::backdrop { background: rgba(20, 20, 18, 0.45); }
+  .tab-bar { display: flex; gap: 6px; margin-bottom: 10px; }
+  .modal-textarea { width: 100%; height: 220px; padding: 10px 12px; background: var(--surface); color: var(--ink); border: 1px solid var(--border); border-radius: 8px; font-family: 'JetBrains Mono', Consolas, monospace; font-size: 12.5px; line-height: 1.55; resize: vertical; }
+  .toast { position: fixed; bottom: 20px; right: 20px; background: var(--btn-primary-bg); color: var(--btn-primary-fg); padding: 9px 14px; border-radius: 8px; font-size: 12.5px; font-weight: 500; opacity: 0; transform: translateY(6px); transition: opacity 180ms ease, transform 180ms ease; pointer-events: none; z-index: 80; }
+  .toast.show { opacity: 1; transform: translateY(0); }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { transition: none !important; animation: none !important; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="hdr-left">
+    <div class="logo-mark" aria-label="Kadro Studio">K</div>
+    <div class="doc-select-wrap">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+      <select id="tplSel" onchange="loadTemplate(this.value)" aria-label="Select template"><option value="">Current file</option></select>
+    </div>
+    <button class="icon-btn on" id="btnToggleCode" onclick="togglePane('code')" title="Toggle code editor (Ctrl+B)" aria-label="Toggle code editor" aria-pressed="true">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="3" x2="9" y2="21"/></svg>
+    </button>
+    <button class="icon-btn on" id="btnToggleInsp" onclick="togglePane('insp')" title="Toggle inspector" aria-label="Toggle inspector" aria-pressed="true">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="15" y1="3" x2="15" y2="21"/></svg>
+    </button>
+  </div>
+
+  <div class="hdr-center">
+    <div class="theme-strip" id="themeDots" role="group" aria-label="Quick canvas themes"></div>
+    <input type="color" id="brandPick" class="brand-pick" value="#1d4ed8" oninput="onBrandPick(this.value)" title="Override brand accent color" aria-label="Brand accent color" />
+    <button class="icon-btn" id="btnBrandReset" style="display:none;width:24px;height:24px;" onclick="resetBrandAccent()" title="Reset brand accent" aria-label="Reset brand accent">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><polyline points="3 3 3 8 8 8"/></svg>
+    </button>
+    <select class="theme-select" id="themeSel" onchange="onThemeSelect()" aria-label="Canvas theme">
+      <option value="auto">Theme: Source</option>
+    </select>
+  </div>
+
+  <div class="hdr-right">
+    <div class="status-readout" aria-live="polite">
+      <span class="status-dot" id="statusDot"></span>
+      <span id="lintBadge">Ready</span>
+      <span aria-hidden="true">·</span>
+      <span id="latency">— ms</span>
+    </div>
+    <button class="icon-btn" id="btnUiMode" onclick="toggleUiMode()" title="Switch workbench light / dark mode" aria-label="Switch workbench theme">
+      <svg id="uiModeIcon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+    </button>
+    <button class="ctrl" onclick="openImport()">Import</button>
+    <div class="dropdown">
+      <button class="primary" onclick="toggleExportMenu(event)">
+        <span>Export</span>
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+      </button>
+      <div class="dropdown-menu" id="exportMenu">
+        <button onclick="downloadSvg(); closeMenus()"><span>Download Vector SVG</span><span class="hint">.svg</span></button>
+        <button onclick="downloadBin('/api/export/png','kadro.png'); closeMenus()"><span>Download Retina PNG</span><span class="hint">2×</span></button>
+        <button onclick="downloadBin('/api/export/pdf','kadro.pdf'); closeMenus()"><span>Download Vector PDF</span><span class="hint">.pdf</span></button>
+        <div class="dropdown-sep"></div>
+        <button onclick="copyEndpoint('/api/export/tsx','React TSX'); closeMenus()"><span>Copy React + Tailwind TSX</span><span class="hint">.tsx</span></button>
+        <button onclick="copyEndpoint('/api/export/css-tokens','CSS/Tailwind v4 tokens'); closeMenus()"><span>Copy CSS / Tailwind v4</span><span class="hint">.css</span></button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<div class="workspace" id="workspace">
+  <aside class="editor-pane" aria-label="Kadro DSL editor">
+    <div class="pane-hdr">
+      <span class="pane-title mono">scene.kdr<span class="watch-note" id="watchTag">__WATCH_LABEL__</span></span>
+      <button class="text-action" onclick="formatSource()">Format</button>
+    </div>
+    <div class="code-shell">
+      <div class="gutter" id="gutter" aria-hidden="true">1</div>
+      <div class="code-stack">
+        <pre class="code-highlight" id="codeHighlight" aria-hidden="true"></pre>
+        <textarea id="editor" spellcheck="false" autocomplete="off" aria-label="Kadro DSL source code"></textarea>
+      </div>
+    </div>
+    <div class="editor-foot">
+      <span id="ratioPill">Ready</span>
+      <span id="lineCount">0 lines</span>
+    </div>
+  </aside>
+
+  <main class="canvas-pane">
+    <div class="artboard-tabs" id="tabs"></div>
+    <div class="stage-wrap" id="stageWrap"><div id="stage"></div></div>
+    <div class="canvas-hud" role="toolbar" aria-label="Canvas controls">
+      <button class="hud-btn on" id="btnFix" onclick="toggle('auto_fix','btnFix')">Auto-Fix</button>
+      <button class="hud-btn" id="btnBounds" onclick="toggle('debug_bounds','btnBounds')">Bounds</button>
+      <button class="hud-btn" id="btnLint" onclick="toggle('lint_overlay','btnLint')">Lint</button>
+      <button class="hud-btn" id="btnInter" onclick="toggle('interactive','btnInter')">A11y</button>
+      <button class="hud-btn" id="btnPin" onclick="pinBaseline()" title="Pin current scene as SSIM baseline">Pin</button>
+      <button class="hud-btn" id="btnDiff" onclick="toggleDiff()" title="Compare against pinned baseline">Diff</button>
+      <div class="hud-sep"></div>
+      <button class="hud-btn" onclick="setZoom(zoom - 0.1)" aria-label="Zoom out">−</button>
+      <span class="zoom-val" id="zoomLbl">80%</span>
+      <button class="hud-btn" onclick="setZoom(zoom + 0.1)" aria-label="Zoom in">+</button>
+      <button class="hud-btn" onclick="fitZoom()">Fit</button>
+    </div>
+  </main>
+
+  <aside class="right-pane" aria-label="Inspector">
+    <div class="pane-hdr"><span class="pane-title">Inspector</span></div>
+    <div class="insp-scroll">
+      <div class="section" id="lintPanel">
+        <div class="sec-title">Visual lint</div>
+        <div class="lint-summary"><span class="status-dot"></span><span>Waiting for first render…</span></div>
+      </div>
+      <div class="section" id="diffPanel" style="display:none;"></div>
+      <div class="section" id="nodePanel">
+        <div class="sec-title">Selected node</div>
+        <div class="empty-note">Click any element on the canvas to inspect coordinates, dimensions, and WCAG 2.1 contrast ratio.</div>
+      </div>
+    </div>
+  </aside>
+</div>
+
+<dialog id="importDialog">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+    <strong style="font-size:14.5px;font-weight:600;">Import diagram into Kadro DSL</strong>
+    <button class="text-action" onclick="document.getElementById('importDialog').close()">Close</button>
+  </div>
+  <div class="tab-bar">
+    <button class="hud-btn on" id="tabMermaid" onclick="setImportTab('mermaid')">Mermaid</button>
+    <button class="hud-btn" id="tabDot" onclick="setImportTab('dot')">Graphviz DOT</button>
+  </div>
+  <textarea id="importInput" class="modal-textarea" placeholder="flowchart LR&#10;  A[Client] -->|HTTPS| B(API Gateway)&#10;  B --> C[(Postgres)]"></textarea>
+  <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px;">
+    <button class="ctrl" onclick="document.getElementById('importDialog').close()">Cancel</button>
+    <button class="primary" onclick="runImport()">Convert to .kdr</button>
+  </div>
+</dialog>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+const state = { auto_fix: true, debug_bounds: false, lint_overlay: false, interactive: false, brand_accent: null, artboard_index: 0, diff_mode: false, importTab: 'mermaid', showCode: true, showInsp: true };
+let templates = [], allThemes = [], lastRender = null, baselineSource = null, zoom = 0.72, panX = 0, panY = 0, timer = null, lastMtime = 0;
+const ed = document.getElementById('editor');
+const hl = document.getElementById('codeHighlight');
+const gutter = document.getElementById('gutter');
+const stage = document.getElementById('stage');
+const wrap = document.getElementById('stageWrap');
+const ws = document.getElementById('workspace');
+ed.value = __INITIAL_SOURCE__;
+
+function setUiMode(mode, persist = true) {
+  document.documentElement.setAttribute('data-ui', mode);
+  const ic = document.getElementById('uiModeIcon');
+  ic.innerHTML = mode === 'dark'
+    ? '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/>'
+    : '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>';
+  if (persist) { try { localStorage.setItem('kadro-ui-mode', mode); } catch {} }
+}
+function toggleUiMode() { setUiMode((document.documentElement.getAttribute('data-ui') || 'light') === 'light' ? 'dark' : 'light'); }
+try { const saved = localStorage.getItem('kadro-ui-mode'); if (saved === 'dark' || saved === 'light') setUiMode(saved, false); } catch {}
+
+function togglePane(which) {
+  if (which === 'code') {
+    state.showCode = !state.showCode;
+    ws.classList.toggle('hide-code', !state.showCode);
+    document.getElementById('btnToggleCode').classList.toggle('on', state.showCode);
+  } else {
+    state.showInsp = !state.showInsp;
+    ws.classList.toggle('hide-insp', !state.showInsp);
+    document.getElementById('btnToggleInsp').classList.toggle('on', state.showInsp);
+  }
+  requestAnimationFrame(fitZoom);
+}
+
+const KDR_KW = new Set(['theme','artboard','row','col','grid','stack','card','box','text','badge','icon','stat','chart','connect','component','for','in','window','code','table','timeline','callout','qr','tree','kanban','steps','quote','spacer','divider','progress','avatar','circle','rect','slot','true','false']);
+function escHtml(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+function highlightKdr(src) {
+  return src.split('\n').map(line => {
+    if (line.trimStart().startsWith('//')) return `<span class="tok-cmt">${escHtml(line)}</span>`;
+    return line.replace(/("(?:\\.|[^"\\])*")|(\/\/.*$)|(\$[a-zA-Z_][\w-]*)|(#[a-fA-F0-9]{3,8}\b)|(#[a-zA-Z_][\w-]*)|\b(\d+(?:\.\d+)?(?:px|%|x\d+)?)\b|\b([a-zA-Z_][\w-]*)\b/g,
+      (m, str, cmt, variable, hex, id, num, word) => {
+        if (str) return `<span class="tok-str">${escHtml(str)}</span>`;
+        if (cmt) return `<span class="tok-cmt">${escHtml(cmt)}</span>`;
+        if (variable) return `<span class="tok-var">${escHtml(variable)}</span>`;
+        if (hex) return `<span class="tok-num">${escHtml(hex)}</span>`;
+        if (id) return `<span class="tok-id">${escHtml(id)}</span>`;
+        if (num) return `<span class="tok-num">${escHtml(num)}</span>`;
+        if (word && KDR_KW.has(word)) return `<span class="tok-kw">${escHtml(word)}</span>`;
+        return escHtml(m);
+      });
+  }).join('\n') + '\n';
+}
+function syncEditorView() {
+  hl.innerHTML = highlightKdr(ed.value);
+  const count = ed.value.split('\n').length;
+  let nums = '';
+  for (let i = 1; i <= count; i++) nums += i + '\n';
+  gutter.textContent = nums;
+  document.getElementById('lineCount').textContent = `${count} lines`;
+}
+ed.addEventListener('scroll', () => { hl.scrollTop = ed.scrollTop; hl.scrollLeft = ed.scrollLeft; gutter.scrollTop = ed.scrollTop; });
+
+function toast(msg) { const el = document.getElementById('toast'); el.textContent = msg; el.classList.add('show'); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('show'), 2200); }
+function toggleExportMenu(e) { e.stopPropagation(); document.getElementById('exportMenu').classList.toggle('open'); }
+function closeMenus() { document.getElementById('exportMenu').classList.remove('open'); }
+window.addEventListener('click', closeMenus);
+
+function applyTransform() { stage.style.transform = `translate(${panX}px, ${panY}px) scale(${zoom})`; document.getElementById('zoomLbl').textContent = Math.round(zoom * 100) + '%'; }
+function toggle(key, btnId) { state[key] = !state[key]; document.getElementById(btnId).classList.toggle('on', state[key]); renderNow(); }
+function setZoom(z) { zoom = Math.max(0.2, Math.min(3.0, z)); applyTransform(); }
+function fitZoom() {
+  panX = 0; panY = 0;
+  if (!lastRender || !lastRender.artboards[state.artboard_index]) return;
+  const ab = lastRender.artboards[state.artboard_index];
+  setZoom(Math.max(0.25, Math.min((wrap.clientWidth - 56) / ab.width, (wrap.clientHeight - 96) / ab.height, 1.05)));
+}
+wrap.addEventListener('wheel', e => { if (e.ctrlKey || e.metaKey) { e.preventDefault(); setZoom(zoom + (e.deltaY < 0 ? 0.08 : -0.08)); } }, { passive: false });
+let dragging = false, startX = 0, startY = 0;
+wrap.addEventListener('mousedown', e => { if (e.target.closest('[data-id]') && !e.shiftKey) return; dragging = true; startX = e.clientX - panX; startY = e.clientY - panY; wrap.classList.add('panning'); });
+window.addEventListener('mousemove', e => { if (!dragging) return; panX = e.clientX - startX; panY = e.clientY - startY; applyTransform(); });
+window.addEventListener('mouseup', () => { dragging = false; wrap.classList.remove('panning'); });
+window.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'b') { e.preventDefault(); togglePane('code'); } });
+
+function scheduleRender() { syncEditorView(); clearTimeout(timer); timer = setTimeout(renderNow, 140); }
+ed.addEventListener('input', scheduleRender);
+
+function onThemeSelect() { syncThemeDots(); renderNow(); }
+function quickTheme(name) { const sel = document.getElementById('themeSel'); sel.value = sel.value === name ? 'auto' : name; syncThemeDots(); renderNow(); }
+function syncThemeDots() { const cur = document.getElementById('themeSel').value; document.querySelectorAll('.tdot').forEach(b => b.classList.toggle('active', b.dataset.theme === cur)); }
+function renderThemeDots() {
+  const swatches = [
+    { name: 'paper', color: '#f8fafc' },
+    { name: 'editorial', color: '#e7e0d6' },
+    { name: 'sketch', color: '#cbd5e1' },
+    { name: 'blueprint', color: '#1e3a5f' },
+    { name: 'obsidian', color: '#1f2433' },
+  ];
+  document.getElementById('themeDots').innerHTML = swatches.map(s =>
+    `<button class="tdot" data-theme="${s.name}" title="Canvas theme: ${s.name}" aria-label="Canvas theme ${s.name}" style="background:${s.color};" onclick="quickTheme('${s.name}')"></button>`
+  ).join('');
+  syncThemeDots();
+}
+function onBrandPick(hex) { state.brand_accent = hex; document.getElementById('btnBrandReset').style.display = 'inline-flex'; renderNow(); }
+function resetBrandAccent() { state.brand_accent = null; document.getElementById('btnBrandReset').style.display = 'none'; renderNow(); toast('Reset brand accent'); }
+
+async function formatSource() {
+  const res = await fetch('/api/format', { method: 'POST', body: JSON.stringify({ source: ed.value }) });
+  const d = await res.json();
+  if (!d.ok) { toast('Format error: ' + d.error); return; }
+  ed.value = d.kdr; syncEditorView(); renderNow(); toast('Formatted .kdr source');
+}
+
+function pinBaseline() {
+  baselineSource = ed.value;
+  document.getElementById('btnPin').classList.add('on');
+  if (state.diff_mode) runDiff();
+  toast('Pinned baseline for SSIM diff');
+}
+function toggleDiff() {
+  if (!baselineSource) baselineSource = ed.value;
+  state.diff_mode = !state.diff_mode;
+  document.getElementById('btnDiff').classList.toggle('on', state.diff_mode);
+  document.getElementById('diffPanel').style.display = state.diff_mode ? 'block' : 'none';
+  if (state.diff_mode) runDiff(); else showArtboard(state.artboard_index);
+}
+async function runDiff() {
+  const res = await fetch('/api/diff', { method: 'POST', body: JSON.stringify({
+    before_source: baselineSource, after_source: ed.value,
+    theme: document.getElementById('themeSel').value, auto_fix: state.auto_fix, artboard_index: state.artboard_index
+  }) });
+  const d = await res.json();
+  if (!d.ok) { document.getElementById('diffPanel').innerHTML = `<div class="sec-title">SSIM diff</div><div class="issue error">${escHtml(d.error)}</div>`; return; }
+  const px = d.pixel;
+  stage.innerHTML = `<img src="${d.diff_png_data_url}" style="display:block;max-width:none;" />`;
+  let html = `<div class="sec-title">SSIM visual diff</div>
+    <div class="kv-row"><span class="lbl">SSIM</span><span class="val">${px.ssim.toFixed(5)}</span></div>
+    <div class="kv-row"><span class="lbl">Changed</span><span class="val">${px.changed_percent.toFixed(2)}%</span></div>
+    <div class="kv-row"><span class="lbl">Shifts</span><span class="val">${d.semantic.changes.length}</span></div>`;
+  for (const c of d.semantic.changes.slice(0, 8)) {
+    html += `<div class="issue"><strong>${escHtml(c.change)}</strong> <code>#${escHtml(c.node_id)}</code><div class="issue-fix">${escHtml(c.detail)}</div></div>`;
+  }
+  document.getElementById('diffPanel').innerHTML = html;
+}
+
+async function renderNow() {
+  const payload = {
+    source: ed.value, theme: document.getElementById('themeSel').value, brand_accent: state.brand_accent,
+    auto_fix: state.auto_fix, debug_bounds: state.debug_bounds, lint_overlay: state.lint_overlay,
+    interactive: state.interactive, artboard_index: state.artboard_index
+  };
+  const res = await fetch('/api/render', { method: 'POST', body: JSON.stringify(payload) });
+  const data = await res.json();
+  if (!data.ok) {
+    document.getElementById('statusDot').className = 'status-dot err';
+    document.getElementById('lintBadge').textContent = 'Syntax error';
+    document.getElementById('lintPanel').innerHTML = `<div class="sec-title">Visual lint</div><div class="issue error"><strong>Parse error</strong><br>${escHtml(data.error)}</div>`;
+    return;
+  }
+  lastRender = data;
+  document.getElementById('latency').textContent = data.elapsed_ms + ' ms';
+  document.getElementById('ratioPill').textContent = `${(data.dsl_bytes / 1024).toFixed(1)} KB → ${(data.svg_bytes / 1024).toFixed(1)} KB (${data.compression_ratio}×)`;
+  const l = data.lint;
+  document.getElementById('statusDot').className = l.errors === 0 ? 'status-dot' : 'status-dot err';
+  document.getElementById('lintBadge').textContent = l.errors === 0 ? '0 issues' : `${l.errors} issue${l.errors > 1 ? 's' : ''}`;
+  if (state.artboard_index >= data.artboards.length) state.artboard_index = 0;
+  if (state.diff_mode) runDiff(); else showArtboard(state.artboard_index);
+  renderLintPanel(l);
+}
+
+function showArtboard(i) {
+  state.artboard_index = i;
+  if (!lastRender || !lastRender.artboards[i]) return;
+  const ab = lastRender.artboards[i];
+  stage.innerHTML = ab.svg;
+  const tabsEl = document.getElementById('tabs');
+  if (lastRender.artboards.length > 1) {
+    tabsEl.classList.add('visible');
+    tabsEl.innerHTML = lastRender.artboards.map((a, idx) => `<button class="ab-tab ${idx === i ? 'on' : ''}" onclick="showArtboard(${idx})">${escHtml(a.name)}</button>`).join('');
+  } else {
+    tabsEl.classList.remove('visible');
+    tabsEl.innerHTML = '';
+  }
+  document.querySelectorAll('#stage [data-id]').forEach(el => {
+    el.style.cursor = 'pointer';
+    el.addEventListener('click', e => { e.stopPropagation(); inspectNode(el.getAttribute('data-id')); });
+  });
+}
+
+function jumpToLine(lineNo) {
+  if (!lineNo || lineNo < 1) return;
+  if (!state.showCode) togglePane('code');
+  const lines = ed.value.split('\n');
+  let pos = 0;
+  for (let i = 0; i < Math.min(lineNo - 1, lines.length); i++) pos += lines[i].length + 1;
+  const end = pos + (lines[lineNo - 1] ? lines[lineNo - 1].length : 0);
+  ed.focus(); ed.setSelectionRange(pos, end);
+  ed.scrollTop = Math.max(0, (lineNo - 8) * 20.2);
+  hl.scrollTop = ed.scrollTop; gutter.scrollTop = ed.scrollTop;
+}
+
+function inspectNode(id) {
+  if (!lastRender) return;
+  const ab = lastRender.inspect.artboards[state.artboard_index];
+  const node = ab && ab.nodes.find(n => n.id === id);
+  if (!node) return;
+  if (!state.showInsp) togglePane('insp');
+  if (node.line) jumpToLine(node.line);
+  const wcag = node.contrast_ratio
+    ? `<div class="kv-row"><span class="lbl">WCAG contrast</span><span class="wcag-chip ${node.contrast_ratio >= 4.5 ? '' : 'fail'}">${node.contrast_ratio}:1 ${node.contrast_ratio >= 7 ? 'AAA' : node.contrast_ratio >= 4.5 ? 'AA' : 'Low'}</span></div>` : '';
+  document.getElementById('nodePanel').innerHTML = `
+    <div class="sec-title"><span>Selected node</span>${node.line ? `<button class="text-action" onclick="jumpToLine(${node.line})">Line ${node.line}</button>` : ''}</div>
+    <div class="node-id-row"><span class="node-id">#${escHtml(node.id)}</span><span class="node-kind">${escHtml(node.kind)}</span></div>
+    <div class="geom-grid">
+      <div class="geom-cell"><span>X</span><strong>${Math.round(node.rect.x)}</strong></div>
+      <div class="geom-cell"><span>Y</span><strong>${Math.round(node.rect.y)}</strong></div>
+      <div class="geom-cell"><span>W</span><strong>${Math.round(node.rect.w)}</strong></div>
+      <div class="geom-cell"><span>H</span><strong>${Math.round(node.rect.h)}</strong></div>
+    </div>
+    <div class="kv-row"><span class="lbl">Surface</span><span class="val"><span class="swatch-dot" style="background:${node.effective_bg}"></span>${node.effective_bg}</span></div>
+    ${wcag}
+  `;
+}
+
+function renderLintPanel(l) {
+  let html = '<div class="sec-title">Visual lint</div>';
+  html += l.errors === 0
+    ? `<div class="lint-summary"><span class="status-dot"></span><span>All 12 checks passed</span></div>`
+    : `<div class="lint-summary"><span class="status-dot err"></span><span>${l.errors} error(s), ${l.warnings} warning(s)</span></div>`;
+  if (l.fixes_applied && l.fixes_applied.length) html += `<div class="lint-sub">Auto-fixed ${l.fixes_applied.length} issue(s)</div>`;
+  for (const iss of l.issues) html += `<div class="issue ${iss.severity}"><strong>${escHtml(iss.rule)}</strong> <code>#${escHtml(iss.node_id)}</code><br>${escHtml(iss.message)}<div class="issue-fix">${escHtml(iss.suggestion)}</div></div>`;
+  document.getElementById('lintPanel').innerHTML = html;
+}
+
+function setImportTab(tab) { state.importTab = tab; document.getElementById('tabMermaid').classList.toggle('on', tab === 'mermaid'); document.getElementById('tabDot').classList.toggle('on', tab === 'dot'); }
+function openImport() { document.getElementById('importDialog').showModal(); }
+async function runImport() {
+  const raw = document.getElementById('importInput').value;
+  const th = document.getElementById('themeSel').value;
+  const theme = th === 'auto' ? 'paper' : th;
+  const url = state.importTab === 'dot' ? '/api/import/dot' : '/api/import/mermaid';
+  const body = state.importTab === 'dot' ? { dot: raw, theme } : { mermaid: raw, theme };
+  const res = await fetch(url, { method: 'POST', body: JSON.stringify(body) });
+  const d = await res.json();
+  if (!d.ok) { toast('Import error: ' + d.error); return; }
+  ed.value = d.kdr; document.getElementById('importDialog').close(); syncEditorView(); renderNow().then(fitZoom); toast('Imported into Kadro DSL');
+}
+
+function loadTemplate(id) {
+  const t = templates.find(x => x.id === id);
+  if (t) { ed.value = t.source; syncEditorView(); renderNow().then(fitZoom); }
+}
+function downloadSvg() {
+  if (!lastRender) return;
+  const ab = lastRender.artboards[state.artboard_index];
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([ab.svg], { type: 'image/svg+xml' })); a.download = ab.id + '.svg'; a.click();
+}
+async function downloadBin(url, fname) {
+  const res = await fetch(url, { method: 'POST', body: JSON.stringify({
+    source: ed.value, theme: document.getElementById('themeSel').value, brand_accent: state.brand_accent,
+    auto_fix: state.auto_fix, artboard_index: state.artboard_index, scale: 2
+  }) });
+  const blob = await res.blob();
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = fname; a.click();
+}
+async function copyEndpoint(url, label) {
+  const res = await fetch(url, { method: 'POST', body: JSON.stringify({
+    source: ed.value, theme: document.getElementById('themeSel').value, brand_accent: state.brand_accent,
+    auto_fix: state.auto_fix, artboard_index: state.artboard_index
+  }) });
+  await navigator.clipboard.writeText(await res.text());
+  toast(`Copied ${label}`);
+}
+
+async function init() {
+  const meta = await (await fetch('/api/meta')).json();
+  templates = meta.templates || [];
+  allThemes = meta.themes || [];
+  const tplSel = document.getElementById('tplSel');
+  for (const t of templates) { const o = document.createElement('option'); o.value = t.id; o.textContent = t.id; tplSel.appendChild(o); }
+  const thSel = document.getElementById('themeSel');
+  for (const th of allThemes) { const o = document.createElement('option'); o.value = th.name; o.textContent = `Theme: ${th.name}`; thSel.appendChild(o); }
+  if (!__WATCHING_JS__ && (document.documentElement.getAttribute('data-ui') || 'light') === 'light') {
+    thSel.value = 'paper';
+  }
+  renderThemeDots();
+  syncEditorView();
+  await renderNow();
+  fitZoom();
+  if (__WATCHING_JS__) {
+    setInterval(async () => {
+      try {
+        const f = await (await fetch('/api/file')).json();
+        if (f.watching && f.mtime && f.mtime !== lastMtime && f.source) {
+          if (lastMtime !== 0 && f.source !== ed.value) { ed.value = f.source; syncEditorView(); renderNow(); }
+          lastMtime = f.mtime;
+        }
+      } catch {}
+    }, 700);
+  }
+}
+init();
+</script>
+</body>
+</html>
