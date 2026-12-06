@@ -394,6 +394,8 @@
   }
   .code-highlight { pointer-events: none; color: var(--ink); z-index: 1; }
   textarea#editor { background: transparent; color: transparent; caret-color: var(--ink); z-index: 2; }
+  textarea#editor::selection { background: rgba(29, 78, 216, 0.18); color: transparent; }
+  [data-ui="dark"] textarea#editor::selection { background: rgba(96, 165, 250, 0.26); color: transparent; }
   .tok-kw { color: var(--syn-kw); font-weight: 600; }
   .tok-str { color: var(--syn-str); }
   .tok-num { color: var(--syn-num); }
